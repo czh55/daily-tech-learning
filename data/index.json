@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-11-29",
+    "files": [
+      {
+        "path": "svgs/2026-11-29/domestic-llm-progress-slowdown.svg",
+        "title": "为什么国产大模型进步放缓了？",
+        "source": "https://juejin.cn/post/7713004894899470390"
+      },
+      {
+        "path": "svgs/2026-11-29/rex-cli-terminal-automation.svg",
+        "title": "Rex 实战：用 CLI 掌控终端，让开发工作流自动化",
+        "source": "https://tonybai.com/2026/11/29/rex-cli-terminal-automation/"
+      }
+    ]
+  },
+  {
     "date": "2026-11-27",
     "files": [
       {

@@ -1,0 +1,131 @@
+欢迎收听每日技术学习语音讲解。本期主题，Rex 实战：用 CLI 掌控终端，让开发工作流自动化。标签包括Rex CLI、send / capture、Go 开发工作台。本次讲解预计时长 约 11 到 12 分钟，共 12 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：在已会用 GUI 管理 Session/Window/Block 之后，如何用 Rex CLI 把终端从人肉点选变成可被 Shell 与 Agent 编排的资源——靠上下文感知、分屏原语与输入输出闭环，一键拉起多 Block 协作的开发环境。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：布局调度，run / split，然后rex send，然后send-key，然后rex capture，然后脚本 / Agent 判读
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+误解：Rex CLI 只是 GUI 快捷键的替身。实际上官方定位 rex 为 administration + automation foundation，目标是让终端像基础设施一样被程序管理。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：极简主义开发者——「iTerm 分屏 + Makefile 就够，何必学 Rex CLI？」
+
+关窗即杀进程、无法程序化注入与捕获滚动历史时，Agent 与 CI 根本无法把多终端协作当成 API，Rex 卖的是可重复编排而非多开几个 Tab。
+
+接下来，第四部分，【概念拆解卡】上下文感知与 REX_* 环境变量。
+
+在讲什么：Rex 在自有终端注入 REX_SERVER、REX_SESSION、REX_BLOCK、REX_BIN_DIR，CLI 在 Block 内可省略大量 -s/-b 目标参数。
+
+关键理解，上下文感知降低脚本参数噪音，但跨 Session/跨机器操作时仍需显式 -s/-w/-b。
+
+关系：与 tmux 依赖显式 target 不同，Rex 默认「我在哪就操作哪」。
+
+落地：在 Block 内先 rex block inspect 确认环境，再写省略目标的 split/send。
+
+边界：macOS 自带 Terminal 未必有 rex PATH，需从 REX_BIN_DIR 手动 export。
+
+原文：「它们让 Rex CLI 能够知道当前 Shell 所处的位置。」
+
+接下来，第五部分，【跨概念对比表】rex run vs rex split。
+
+默认布局，新 Window 中 Block，当前 Window 分屏，独立任务 vs 扩展现有布局
+
+典型场景，tail -f、独立 htop，并排 test + develop，工作台多用 split/run 组合
+
+分屏参数，加 --split=right/below，默认同窗分屏，run + split 可等价部分场景
+
+锚点，可指定 -w develop，以当前焦点 Block 为锚，split 需用 -b 覆盖非焦点目标
+
+接下来，第六部分，【方法/工具卡】send、send-key、capture 与 --wait。
+
+核心思路：send 发文本，send-key 发 enter/ctrl+c 等事件，capture 读屏+约 64MiB 滚动历史。
+
+操作：send 命令 ，得到 send-key enter ，得到（等待），得到 capture --trim；或 rex run --wait -- go test ./...。
+
+选型：交互式、需读屏判日志用 send+capture；一次性命令用 run --wait 更可靠。
+
+避坑，发送不等于执行完成；勿 send 后立刻 capture 就当任务结束。
+
+原文：「发送命令不等于命令执行完成。」
+
+接下来，第七部分，【方法/工具卡】实战 start-dev.sh 三分屏 Go 工作台。
+
+步骤：rex new go-demo --window develop ，得到 run --split=right --label test --keep-open -- go test ，得到 run --split=below --label server -- go run .
+
+参数要义：-s/-w 定位；--cwd 对齐项目；--keep-open 保留测试输出；--label 便于 send/capture 瞄准。
+
+落地：chmod +x 后一条命令复现 develop/test/server 布局。
+
+避坑，Session 已存在会重名冲突，生产脚本应检查 existence 或清理逻辑。
+
+接下来，第八部分，【决策/选型表】Label vs ID vs JSON。
+
+人手操作，Label（test/server），好记，—
+
+长期自动化脚本，创建时保存完整 ID，Label 可改、可歧义，只写 Label
+
+管道处理，rex ls --json + jq，稳定字段，解析纯文本表格
+
+歧义目标，补全 ID 或修正 Label，Rex 返回错误 3 不瞎选，强行模糊匹配
+
+接下来，第九部分，【避坑清单卡】CLI 自动化常见坑。
+
+PATH 被覆盖：~/.zshrc 整表重置 PATH 会冲掉 Rex 注入目录。解：echo PATH 确认 REX_BIN_DIR 仍在前缀。
+
+外部终端无 rex：仅在 Rex Block 内默认可用。解：手动 export REX_BIN_DIR。
+
+Beta 命令漂移：2026-11 文档与 rex help 可能不一致。解：升级后回归脚本。
+
+重复 start-dev：已有 go-demo 会冲突。解：inspect 后分支创建或销毁。
+
+接下来，第十部分，【心法/原则卡】终端是可编排资源。
+
+原则，少点鼠标，多把 Session/Block 生命周期写进版本化脚本。
+
+为什么重要，AI Agent 下一步需要自创 Block、跑测试、读输出再改代码。
+
+怎么落地，先 Shell 脚本封装布局，再叠加 send/capture 或 rex do Lua。
+
+边界：rex do / 事件驱动属进阶篇，本篇止于 Shell 原语。
+
+接下来，第十一部分，总结与行动。
+
+结论
+
+Rex CLI 管理 Session/Window/Block，并靠 REX_* 实现上下文感知。
+
+run 偏新窗任务，split 偏同窗分屏；参数组合可搭 Go 三分屏工作台。
+
+send + send-key + capture 构成 I/O 闭环；--wait 更适合判任务成败。
+
+脚本应用稳定 ID 与 --json；Label 适合交互，歧义时 CLI 主动失败。
+
+rex do/Lua 与远程 Linux 是后续；本篇已打通 Shell 级自动化。
+
+在 Rex Block 内验证 which rex 与四个 REX_* 变量。
+
+对现有项目写 start-dev.sh，固定 develop/test/server 三个 Label。
+
+用 rex run --wait 跑测试，对比 send+capture 的时序坑。
+
+将 rex ls --json 接入 jq，打印 Session ID 备脚本引用。
+
+为 Agent 实验预留：capture server Block 输出作为观察信号。
+
+总结
+
+行动清单
+
+关键认知转变
+
+终端复用器从「不忘关掉的编译窗口」升级为「可被程序创建、投喂、读取的运行时资源」——CLI 是 Agent 操控终端的第一接口。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！
