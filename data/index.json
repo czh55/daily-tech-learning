@@ -1,5 +1,15 @@
 [
   {
+    "date": "2026-11-30",
+    "files": [
+      {
+        "path": "svgs/2026-11-30/go-1-28-foresight.svg",
+        "title": "Go 1.28 新特性前瞻：从语言演进到工程底座，Go 正在迎来哪些变化？",
+        "source": "https://tonybai.com/2026/11/30/go-1-28-foresight/"
+      }
+    ]
+  },
+  {
     "date": "2026-11-29",
     "files": [
       {
