@@ -1,0 +1,135 @@
+欢迎收听每日技术学习语音讲解。本期主题，Rust 字符串：String / str / &str / &String。标签包括Rust、UTF-8 / 所有权、函数形参。本次讲解预计时长 约 11 到 12 分钟，共 11 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：四种「字符串」类型在内存布局与所有权上的本质差异，UTF-8 带来的三个反直觉行为，以及为何函数只读参数应写 &str、永远不要写 &String。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：Vec<T>，然后String，然后[T]，然后str，然后&[T]，然后&str，然后&String
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+误解：手里是 String，参数写 &String 更「贴切」。实际上 &String 比 &str 多绕一层、不接受字面量与子串，Clippy ptr_arg 会警告；只读一律 &str。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：Go/Python 转轨开发者 / 「全用 String 省事」派
+
+多记四种类型是洁癖——业务里照抄 &str 当参数、String 存字段就够，UTF-8 细节和 Cow 属于库作者操心的事，不如把时间花在错误处理和并发上。
+
+接下来，第四部分，【概念拆解卡】四种相关类型。
+
+在讲什么问题，四个名字都叫字符串，为何不能互换？
+
+关键理解，String 所有者（堆内容+24B 栈结构）；str 是 DST；&str 16B 胖指针（合法 UTF-8 字节视图）；&String 8B 瘦指针指栈结构，无额外价值。
+
+和其他概念关系：str 是「带 UTF-8 约束的字节切片」，与 Vec/&[T] 关系同构；字面量类型是 &'static str，编译期进只读段。
+
+怎么落地用：playground 打印 size_of；&s / Deref 从 String，得到&str 零成本。
+
+边界说明，str 不能作变量或按值形参；要增长长度用 &mut String，不是 &mut str。
+
+原文依据，「读用 &str，拥有用 String，永远不要写 &String。」
+
+接下来，第五部分，【概念拆解卡】UTF-8 三个反直觉。
+
+反直觉一：len() 是字节数，非字符数——用 chars().count()。
+
+反直觉二：不能 s[i] 按下标取字符；用 chars()、char_indices()、as_bytes() 显式意图。
+
+反直觉三：切片区间按字节，落字符中间 panic；不可信输入用 get 得 Option。
+
+共同逻辑：Rust 不让「看起来 O(1)、实际错或 O(n)」的写法悄悄通过。
+
+字素簇：码点≠用户感知字符时引入 unicode-segmentation。
+
+接下来，第六部分，【跨概念对比表】C++ / Go / Python / Rust。
+
+所有者，std::string，无（GC），无（GC），String
+
+只读视图，string_view（C++17），string（16B），无，&str（16B）
+
+保证 UTF-8，否，否，码点序列，是（类型约束）
+
+按下标取「字符」，字节，字节，码点 O(1)，不允许
+
+悬垂视图，string_view UB，无（GC），无（GC），编译期拒绝
+
+结论，视图晚来，像 &str 无所有权，偏码点，显式所有权+借用检查
+
+接下来，第七部分，【决策/选型表】函数签名怎么写。
+
+只读参数，&str，字面量/String/子串通吃，&String，窄+多一层间接
+
+拿走所有权，String，存字段/跨线程，内部偷偷 clone，成本不透明
+
+构造更友好，impl Into<String>，&str 与 String 皆可，到处泛型，文档膨胀
+
+放宽输入，AsRef<str>，偶尔用，默认 AsRef，&str 已够
+
+原地增长，&mut String，push/append，&mut str，不能改长度
+
+新造字符串，返回 String，所有权交出，返回 &str 借局部，悬垂
+
+结构体字段，String，默认存储，&'a str，生命周期传染
+
+偶尔才分配，Cow<'_, str>，不改则借用，总返回 String，多余分配
+
+HashMap 查找，get(&str)，Borrow 语义，get(&key.to_string())，无谓分配
+
+接下来，第八部分，【方法/工具卡】Cow 与转换成本。
+
+核心思路：Cow 写时克隆——多数路径 Cow::Borrowed 零分配，需改才 Cow::Owned；from_utf8_lossy 同模式。
+
+操作步骤，① 只读 API 写 &str ，得到 ② String，得到&str 用 &s 或 as_str() ，得到 ③ &str，得到String 才堆分配（from/to_string/into）。
+
+避坑，s1 + &s2 移动左操作数；借用视图存在时不可 mut 清空所有者（与 C++ string_view 悬垂对照）。
+
+对比相邻方法，Deref 让 String 拥有 str 上大多数方法；增长类方法才是 String 独有。
+
+接下来，第九部分，【避坑清单卡】签名与 UTF-8 暗礁。
+
+坑名，fn f(s: &String)。原因：严格弱于 &str。解法：改 &str。严重程度：小心（Clippy）。
+
+坑名，fn foo(s: str)。原因：DST 不能入参。解法：&str。严重程度：致命（不编译）。
+
+坑名，&s[0..2] 中文中间。原因：字节边界非字符边界。解法：get 或 char_indices。严重程度：小心（panic）。
+
+坑名，持 &str 视图时 clear String。原因：别名可变违反借用。解法：缩作用域或返回 String。严重程度：编译期拦截。
+
+接下来，第十部分，总结与行动。
+
+结论
+
+Rust 拆成所有者 String 与借用视图 &str；str 是 DST，&String 多绕一层且无实用优势。
+
+与 Vec/[T]/&[T] 同构，多一条合法 UTF-8 约束，解释 len、无下标、切片 panic。
+
+只读形参默认 &str；要所有权用 String 或 impl Into<String>；永不在只读场景写 &String。
+
+相对 C++/Go/Python：显式所有权、编译期防悬垂、用紧凑 UTF-8 换 O(1) 取码点。
+
+Cow 兼顾「偶发分配」：normalize、lossy 解码类 API 的常备工具。
+
+用 Clippy 扫一遍 &String、&Vec 形参，批量改为 &str / &[T]。
+
+在 playground 验证 size_of 与三种 greet 调用路径零拷贝。
+
+用户可见「前 N 个字符」用 chars().take(N)，禁止用字节 len 当字符数。
+
+HashMap 查找改为 &str 键，删掉循环里的 to_string()。
+
+思考题：解析器 Token 用 &'a str 零拷贝 vs 全链路生命周期成本的权衡。
+
+总结
+
+行动清单
+
+关键认知转变
+
+字符串不是「一种类型」，而是「UTF-8 约束下的序列所有权体系」——&str 与 &[T] 是同一套胖指针哲学，搞懂它，生命周期与 API 设计会自然对齐标准库。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！

@@ -1,0 +1,141 @@
+欢迎收听每日技术学习语音讲解。本期主题，Rex 实战：macOS 连接远程 Linux，让开发环境永不掉线。标签包括SSH 远程、linger 持久化、Go 远程工作台。本次讲解预计时长 约 16 到 17 分钟，共 13 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：如何把 Rex Server 迁到远程 Linux，让 Mac 只做控制台而编译、Session、Block 全在 Linux 上运行；并在断开 Mac 客户端后，依靠 systemd 用户级 Socket 激活与 linger 保持后台任务与开发现场不丢失，同时用 SSH 而非裸露 HTTP 守住安全边界。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：Mac Rex，Client，然后SSH +，ssh://，然后Linux Rex，Server，然后Session /，Block，然后linger，驻留
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+误解：远程装好 Rex Server 就会一直在线。实际上用户登出后个人 Server 的 Unix Socket 可能消失，Session 会被终止——必须执行 rex server install 并启用 loginctl enable-linger 才算真正持久化。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：传统运维派——「SSH 进机器配好 tmux，一样关电脑任务还在，何必上 Rex？」
+
+tmux 不给 Mac 上一套可镜像的 Window/Block 模型与 CLI 远程登记 Host，也无法用同一套 rex run/split/capture 在 GUI 与 Agent 里编排远程现场——Rex 卖的是可恢复的终端工作台，不是多开一个 detach 会话。
+
+接下来，第四部分，【概念拆解卡】远程 Rex：谁在执行、谁管 Session。
+
+在讲什么：Server 在 Linux，Client 在 Mac；go test 用的是远程编译器，Session/Block 由远程 Server 管理，Mac 不复制终端进程。
+
+关键理解，SSH 负责连接与身份，Rex 不必另开端口即可复用现有 sshd；-S ssh://user@host 或已登记 Host 指向远程 Server。
+
+关系：与本地「Client+Server 同机」相比，--cwd 等路径全是 Linux 绝对路径，不是 Mac 目录。
+
+落地：Mac 上 rex -S linux-dev ls 或 GUI「Add Remote Host」填 ssh://alice@build.example.com（非标准端口加 :2222）。
+
+边界：Linux 需 x86-64/ARM64、glibc、systemd；Alpine 无 systemd 时首连拉起 Server，重启机器前不会自动驻留。
+
+原文：「macOS 客户端只是连接远程 Server，并不会在本地复制一份终端进程。」
+
+接下来，第五部分，【方法/工具卡】从 Mac 一键部署：rex server install ssh://。
+
+核心思路：在已装 Rex CLI 的 Mac 终端执行远程安装，经 SSH 完成环境检查、安装 ~/.local/bin、个人 Server、开机与 linger，并登记 Host。
+
+操作：rex server install --label linux-dev ssh://alice@build.example.com；非交互加 --yes；整机共享包研究 --package（需 sudo）。
+
+选型：初次体验优先此方式，体现「用 CLI 部署远程终端基础设施」；亦可在 Linux 本机手动安装后单独 rex server install。
+
+避坑，Mac 先配 ssh-keygen -t ed25519 与 ssh-copy-id；远程安装流程通常已含 linger，勿重复折腾又漏检 Linger=yes。
+
+原文：「Rex 会通过 SSH 连接远程 Linux，并完成以下工作：检查环境、安装、配置个人 Server、linger、登记 Host。」
+
+接下来，第六部分，【方法/工具卡】systemd 用户 Socket 与 linger 持久化。
+
+在讲什么：rex server install 写入 ~/.config/systemd/user/rex.service 与 rex.socket，启用 socket 激活；loginctl enable-linger 让用户级 systemd 在登出后继续运行。
+
+关键理解，首条 rex 命令连接触发 Server 启动；linger 是远程「关 SSH 仍保活」的必要条件，不是可选优化。
+
+落地：验证 loginctl show-user alice -p Linger 应为 Linger=yes；日志 ssh host journalctl --user -u rex -f。
+
+边界：仅适用于 systemd 系发行版；机器重启、主动 server stop 仍会清空 Session。
+
+原文：「即使你退出 SSH，Rex Server 仍然可以继续工作。」
+
+接下来，第七部分，【方法/工具卡】远程 Go 三分屏工作台（develop / test / server）。
+
+步骤：Linux 上 go mod init 与 main.go ，得到 Mac Rex 中 rex -S linux-dev new go-demo --cwd /home/alice/workspace/go-demo --window develop ，得到 run --split=right --label test --keep-open -- go test ./... ，得到 再 run server Block 监听 :8080。
+
+避坑，Go 仅在 ~/.bashrc 时 Block 可能 command not found；把 GOROOT/PATH 放进 ~/.profile 或 run --interactive。
+
+验收：Mac curl http://build.example.com:8080 得 Hello from remote Rex!；可加 heartbeat Block 验证输出节奏。
+
+持久化实验：退出 Mac Rex 或断网后重连，Session/Window/Block、HTTP 与 heartbeat 应仍在（前提 Linux 与 Server 未停）。
+
+接下来，第八部分，【跨概念对比表】关客户端 vs 断 SSH vs server stop。
+
+关闭 Mac Rex 客户端，保留，继续运行，当成「已结束任务」
+
+退出 SSH 登录 shell，linger 下保留，继续运行，未 enable-linger 则 Session 被终止
+
+rex server stop，全部结束，全部被杀，当普通断开连接用
+
+接下来，第九部分，【决策/选型表】SSH vs 匿名 HTTP 远程访问。
+
+原文：匿名 HTTP 访问者可能获得相当于该 Linux 用户的终端操作能力。
+
+个人远程 Server，ssh:// + 现有密钥，复用 Agent/config；无额外 TCP Rex 端口；身份可识别，公网 --allow-anonymous
+
+内网试验 HTTP，严格 ACL + 非匿名方案，授权体系仍在规划中，7297 裸露公网
+
+零信任组网，Tailscale / Serve 等，官方给出的替代路径，跳过网络层控制
+
+接下来，第十部分，【避坑清单卡】远程 Rex 常见坑。
+
+Beta 版本错位：GUI 已升级但 Versions/Current 非符号链接时 CLI 报 unsupported server endpoint scheme "ssh"。解：停 Server，将 Current 链到正确版本目录。
+
+Host 不同步：rex hosts 与 GUI Remote Host 列表不自动同步。解：两侧分别添加或统一用 CLI 管理。
+
+远程 PATH：非交互 Block 不读仅写在 bashrc 的变量。解：~/.profile 或 --interactive。
+
+误杀现场：rex -S linux-dev server stop 会结束所有 Session 内程序。解：日常只关客户端，不停 Server。
+
+接下来，第十一部分，【心法/原则卡】Mac 是控制台，Linux 是工作现场。
+
+原则，算力与长期运行态放在 Linux；Mac 负责连接、编排与验收（curl、端口转发 UI）。
+
+为什么重要，笔记本合盖、断网不应等于开发环境毁灭；持久 Session 才是远程终端复用的价值。
+
+怎么落地，SSH 密钥 ，得到 远程 install + linger ，得到 登记 Host ，得到 用 -S 建 Session，而非长期裸 SSH 敲命令。
+
+边界：安全默认走 SSH；HTTP 匿名与 server stop 属于高危操作，需明确后果。
+
+接下来，第十二部分，总结与行动。
+
+结论
+
+远程架构下程序与 Session 在 Linux 执行；Mac Client 经 SSH（ssh://）连接，无需单独暴露 Rex TCP 端口。
+
+rex server install（含远程 ssh:// 安装）+ linger 是「登出仍保活」的必要配置，安装后应用 loginctl show-user -p Linger 验收。
+
+用 rex -S linux-dev 在远程建 go-demo 三分屏；--cwd 必须是 Linux 路径，环境变量优先写在 ~/.profile。
+
+关 Mac 客户端后重连应恢复原 Session；server stop 才会杀死全部远程任务。
+
+个人场景坚持 SSH；勿将 --allow-anonymous HTTP 暴露公网。
+
+在 Mac 配置 ed25519 密钥并验证 ssh user@host 免密登录。
+
+执行 rex server install --label linux-dev ssh://user@host --yes（或 Linux 本机 install）并确认 Linger=yes。
+
+用 rex -S linux-dev ls 与 server status 验证连通。
+
+在远程目录搭建 go-demo，复现 develop/test/server + heartbeat，做一次「关 Mac 再连」实验。
+
+排查 Beta 下 Current 符号链接，确保 CLI 支持 ssh:// scheme。
+
+总结
+
+行动清单
+
+关键认知转变
+
+远程开发从「SSH 里开 tmux 怕断线」升级为「Linux 上常驻 Rex Server + Mac 随时镜像控制台」——持久化靠 systemd linger，安全靠 SSH 身份，而非把终端控制面裸露在匿名 HTTP 上。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！
