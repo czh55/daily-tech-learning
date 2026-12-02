@@ -1,0 +1,123 @@
+欢迎收听每日技术学习语音讲解。本期主题，Go 也有 LLVM 编译器了！Marmot：更小、更快，还有 Rust 风格的错误提示。标签包括Go 编译器、MLIR / LLVM、实验性后端。本次讲解预计时长 约 12 到 13 分钟，共 12 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：在保留 go/types、SSA 与标准库前端的前提下，Marmot 如何通过 Go Dialect 在 MLIR 中延续 Slice、Interface、defer 等语义，再交给 LLVM 做向量化与代码生成，从而在部分基准上显著提速、缩小二进制，并同时自研 Runtime 与面向 AI Agent 的结构化诊断，以及现阶段距生产可用还差多远。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：Go 源码，然后go/types，+ SSA，然后MLIR，Go Dialect，然后Go-aware，优化，然后LLVM IR，然后Marmot，Runtime
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+误解：有 LLVM 就一定全面碾压 gc。官方数据表明 43 项基准中仍有 10 项更慢，且循环 defer、树构建等场景 Go 官方编译器与 Runtime 多年积累仍占优。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：坚持「Go 工具链一体」的 release 工程师
+
+自研 Runtime 与部分语义差异意味着你要为兼容性与安全更新付双倍税，几何平均 1.6× 抵不过一次 panic 栈或 GC 停顿行为不一致带来的线上事故。
+
+接下来，第四部分，【概念拆解卡】Marmot 与官方 gc 的分工。
+
+在讲什么：实验性独立 Go 编译器，标注 Experimental，复用类型检查与 SSA，把每 Package 变成 MLIR Module，再链到 LLVM 与自研 Runtime。
+
+关键理解，价值不在「又多一个 build」，而在 MLIR 中自定义 Go Dialect，让优化器知道 go.index、接口调用、defer 等语义，而不是过早摊平成普通内存读写。
+
+关系：与 gccgo、tinygo 同属替代后端思路，但走 MLIR+LLVM 全栈而非沿用官方机器码生成与官方 Runtime。
+
+落地：源码构建后 marmot build -release ./cmd/app 求性能；开发迭代用 Dev 模式换编译速度。
+
+边界：macOS Apple Silicon、Linux x86-64 为主；无 Plugin/Race/完整 Windows；735 项.compat 中 729 通过，非 100% 生态等价。
+
+原文：「保留 Go 代码，替换编译器后端，借助 MLIR 和 LLVM 生成更小、更快的原生程序。」
+
+接下来，第五部分，【概念拆解卡】Go Dialect 为何要插在 LLVM 之前。
+
+核心机制，Slice 索引在 MLIR 里仍是 go.index（含 len 与边界检查信息），LLVM 才能做边界消除与 NEON 向量化。
+
+典型场景，数值循环、位运算、接口在类型已知时的去虚拟化——官方基准 Convolution 约 17.8×、Sum/Min/Max 约 8.9×。
+
+反面边界：过早降到 LLVM IR 会丢掉「这是 Go slice」的信息，向量化与逃逸类优化机会变少。
+
+原文：「Marmot 先利用 Go Dialect 保留语言层面的信息，再把适合的优化任务交给 LLVM。」
+
+接下来，第六部分，【方法/工具卡】本地体验与观测中间表示。
+
+环境：Go 1.27、LLVM/MLIR 22、CMake、Ninja；git clone ，得到 make && make install ，得到 marmot doctor。
+
+操作：marmot run main.go；marmot test ./...；marmot build -emit mlir / -emit llvm 查看降级过程。
+
+AI 工具链：marmot fix、marmot explain、marmot check、marmot mcp；Agent 环境可收 JSON 诊断与可应用编辑建议。
+
+避坑，基准与体积数据来自项目 maintainers 自测（M3 Pro、Go 1.27），迁移前须在自有硬件与真实依赖下复测。
+
+接下来，第七部分，【避坑清单卡】何时不应把 Marmot 当默认 go build。
+
+生产默认后端：官方仍标注 Experimental；Plugin、Race detector、部分 reflect/Wasm 缺口——替换生产构建风险高。
+
+体积错觉：Hello World 148KB vs 1.68MB 受 Runtime 与链接策略影响，大型业务引入完整 fmt/net 未必同比例缩小。
+
+语义差异：浮点、求值顺序、panic 栈布局可能与 gc 不一致；须跑全量测试而非只看 bench 几何均值 1.6×。
+
+严重程度，defer-in-loop 类基准约慢 30%——依赖 defer 热路径的服务不宜盲目切换 Release 构建。
+
+接下来，第八部分，【决策/选型表】Dev vs Release 与后端选择。
+
+日常改码迭代，marmot build（Dev），快速代码生成；无改动重编约 0.05s（自编译 325 pkg 测），每次 -release 等 LLVM 全程序优化
+
+算力密集 CLI/批处理，-release + 对比输出，循环/卷积类可能数倍提速，未验证 correctness 就上生产
+
+企业标准 Go 服务，官方 gc，Runtime/GC/跨平台/生态兼容成熟，为 bench 噱头全仓替换
+
+编译器/性能研究，Marmot + emit mlir/llvm，可观察 Go 语义如何下沉 LLVM，指望短期替代官方工具链
+
+接下来，第九部分，【跨概念对比表】Marmot Runtime vs 官方 Runtime（节选）。
+
+GC，非移动 Mark-Sweep，并发三色 + 多年调优，延迟与吞吐 profile 需实测
+
+调度，多 goroutine 共享少量 OS 线程，成熟 netpoller 一体，高并发 IO 勿想当然等价
+
+Channel，无缓冲直交、有缓冲无锁环，官方长期优化实现，Channel 密集 benchmark 要对比
+
+标准库，尽量编官方源码，汇编/内部依赖需替换，一体维护，边角 API 兼容性持续跟进
+
+接下来，第十部分，【心法/原则卡】双模式优化目标分离。
+
+原则，开发期优化「多久能再编一次」，发布期优化「跑得有多快、包有多小」——应用不同构建模式而非一个开关走天下。
+
+落地：改深层 package 增量编约 0.72–0.76s（自编译测）对比 gc 约 1.18–1.23s；发布前再切 Release 跑集成测试与输出 diff。
+
+边界：增量仅重编变更包及其依赖；全量 clean 构建首次仍约 4.4s 级，与机器和依赖图相关。
+
+接下来，第十一部分，总结与行动。
+
+结论
+
+Marmot 证明 Go 可复用官方前端并换 MLIR/LLVM 后端，Go Dialect 是性能故事的关键而非噱头。
+
+Release 在部分数值/循环场景极快、二进制可显著缩小，但慢场景与 Runtime 差异要求实测而非迷信榜单。
+
+自研 Runtime + 标准库替换是最大长期成本；729/735 compat 说明进展快但未收官。
+
+Rust 式诊断与 MCP/JSON 输出把编译器拉向 AI Agent 基础设施，与性能同样值得跟踪。
+
+clone 后 marmot doctor，对代表性模块跑 marmot test 与 gc 输出 diff。
+
+用 -emit mlir 看一次 Slice 循环如何出现 go.index 再向量化为 NEON。
+
+对最热的 CPU 路径试 Dev/Release 双模式，记录编译时间与 p99 延迟。
+
+关注 support matrix：Plugin、race、Wasm 是否触及你的技术栈。
+
+总结
+
+行动清单
+
+关键认知转变
+
+Go 不必终生绑定单一编译器实现；替代后端的现实门槛在 Runtime 与生态行为一致，而不在「能不能生成机器码」。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！
