@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-03",
+    "files": [
+      {
+        "path": "svgs/2026-12-03/ai-era-language-shakeup-typescript-rust-java-go-2026.svg",
+        "title": "AI 写代码时代，编程语言大洗牌！TypeScript 称王，Rust 狂飙，Java 暴跌，Go 稳吗？",
+        "source": "https://tonybai.com/2026/12/03/ai-era-language-shakeup-typescript-rust-java-go-2026/"
+      },
+      {
+        "path": "svgs/2026-12-03/dsh-llm-wiki-knowledge-base-principles.svg",
+        "title": "DSH+LLM Wiki 个人知识库应用开发实战（一）——回顾 LLM Wiki（原理篇）",
+        "source": "https://juejin.cn/post/7714620333412827172"
+      }
+    ]
+  },
+  {
     "date": "2026-12-02",
     "files": [
       {

@@ -1,0 +1,125 @@
+欢迎收听每日技术学习语音讲解。本期主题，DSH + LLM Wiki：个人知识库原理篇。标签包括DeepSeek Harness、LLM Wiki、对比 RAG。本次讲解预计时长 约 10 到 11 分钟，共 12 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：相较传统 RAG「切分即检索、查完即弃」，LLM Wiki 如何通过 Hub+Topic 目录、raw 不可变层与 wiki 编译层、级联 _index.md 索引，以及 init，得到ingest，得到compile，得到query 四步流程把原文沉淀为 concept/topic/reference 结构化知识，并说明 DSH 的 Skill 机制为何适合承载这套工作流（实操留待下篇）。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：init，主题，然后ingest，，得到 raw，然后compile，，得到 wiki，然后query，读索引，然后溯源 raw
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+误解：LLM Wiki 完全取代 RAG。作者明确二者互补——RAG 适合低成本时效问答；Wiki 适合需深度沉淀、长期演化的主题库。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：主张「向量库足矣」的 MLOps 工程师
+
+compile 一次 encyclopedia 的账单与幻觉审计成本，在大多数团队比不上调好 chunk 与 rerank 的 RAG 流水线来得可预期。
+
+接下来，第四部分，【概念拆解卡】传统 RAG 的两类硬伤。
+
+在讲什么：规则切分，得到向量库，得到相似度 Top-K，得到拼 prompt 回答，大模型只参与最后一步。
+
+盲人摸象：固定长度切分易拦腰截断语义，检索片段风马牛不相及。
+
+查完即弃：问答不沉淀知识，重复检索+推理成本不降，像图书馆临时工每次临时抄几页。
+
+边界：短文档、强时效、一次一问仍可用 RAG；复杂主题、反复深挖更适合 Wiki 路线。
+
+原文：「知识没有沉淀，只有搬运。」
+
+接下来，第五部分，【概念拆解卡】LLM Wiki 的「先编译、再检索」。
+
+核心机制，像研究团队先读完书写百科：带目录、索引、参考文献，再问问题时从目录级联到细节。
+
+目录：Hub（中枢）+ topics/ 下多 Wiki；每 Topic 含 raw（不可变原文）、wiki（编译出的 concepts/topics/references）、_index.md。
+
+检索：Agent 先读 _index.md，禁止盲目全文扫描，降低 Token。
+
+落地（下篇）：/wiki init、ingest 文件或 URL、compile 按 schema 沉淀、query 关联回答。
+
+接下来，第六部分，【跨概念对比表】concept / topic / reference。
+
+查询路由：问具体机制，得到concept；问路线取舍，得到先 topic/reference 再下钻 concept。
+
+concept，边界明确的机制，能否单独讲清？，1–3 页
+
+topic，串联多 concept 的大主题，是否在组织机制关系？，不限
+
+reference，清单、对照表、索引，读者来查表而非通读？，按表定
+
+接下来，第七部分，【方法/工具卡】官方 LLM Wiki 项目结构。
+
+参考：llm-wiki.net、github.com/nvk/llm-wiki（社区常用实现）。
+
+init 示例：model-reports（跟踪技术报告）、agent-architectures（Agent 架构范式）。
+
+ingest：PDF、链接等进入对应 Topic 的 raw/，并更新 raw/_index.md。
+
+compile：大模型按主题 schema 解析原文，写入 wiki 下 concepts/、topics/、references/。
+
+维护：新内容必须先 ingest 再 compile，否则 query 无法享受编译收益。
+
+接下来，第八部分，【避坑清单卡】LLM Wiki 的隐性成本。
+
+编译成本：全书消化耗 Token 与算力，非免费午餐。
+
+更新滞后：原文变后要重 ingest+compile，否则百科过期。
+
+编译幻觉 / 冲突：多文档矛盾需人工或流程治理。
+
+权限安全：raw 层可含敏感 PDF，需与 Agent 文件权限一致。
+
+严重程度，未 compile 就 query ≈ 仍用临时工翻 raw，失去 Wiki 优势。
+
+接下来，第九部分，【决策/选型表】RAG vs LLM Wiki。
+
+客服 FAQ、日更文档，RAG，低成本、时效优先，每问全库 compile
+
+研究方向、技术报告库，LLM Wiki，深度沉淀、级联索引，纯向量 Top-K
+
+DSH 用户落地，DSH Skill 挂 LLM Wiki，Agent 并行派活+读写 FS，只靠聊天粘贴全文
+
+工程组合，热点用 RAG，核心用 Wiki，作者称互补非替代，二选一教条
+
+接下来，第十部分，【心法/原则卡】DSH 与 Wiki 的分工。
+
+原则，大模型负责研究、编译、沉淀、审计；DSH 智能体负责 Skill 调用、并行、命令与文件系统。
+
+形态：官方 LLM Wiki 是文件系统 Skill，可接入 Claude Code、OpenCode；DSH 插件与创造模式可再封装应用。
+
+边界：本篇仅原理与目录导读，init/ingest/compile/query 实操在下篇 DSH 专栏续篇。
+
+接下来，第十一部分，总结与行动。
+
+结论
+
+RAG 痛点是切分伤语义与问答不沉淀；LLM Wiki 用编译替代临时工式检索。
+
+Hub+Topic、raw，得到wiki，得到_index 级联是控制 Token 与溯源的关键结构。
+
+流程四步：init、ingest、compile、query；维护同样要走 ingest+compile。
+
+DSH Skill 机制适合承载 Wiki；与 RAG 应按场景互补选用。
+
+克隆官方 llm-wiki 仓库浏览 Hub/topics/raw/wiki 目录实例。
+
+列出自己一个研究主题的 schema（类似 model-reports 三焦点）。
+
+评估该主题更偏 RAG 时效还是 Wiki 沉淀，再决定是否跟进下篇 DSH 实操。
+
+为 raw 层设计权限与版本策略，避免 compile 幻觉无源纠错。
+
+总结
+
+行动清单
+
+关键认知转变
+
+个人知识库的核心之争不在「用不用向量」，而在愿不愿先付编译成本换可级联、可溯源的结构化百科。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！
