@@ -1,0 +1,119 @@
+欢迎收听每日技术学习语音讲解。本期主题，DSH 接入 LLM Wiki 实操篇。标签包括DeepSeek Harness、LLM Wiki、安装 + 全流程。本次讲解预计时长 约 9 到 10 分钟，共 12 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：如何用一段自然语言让 DSH 自读 llm-wiki.net / GitHub 完成 Skill 安装，再借 /wiki 命令或对话驱动 init，得到ingest，得到compile，得到query，并以 model-reports 与 agent-architectures 两个 topic 走通人工智能知识库闭环（界面化留待下篇）。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：DSH 安装，LLM Wiki，然后init，主题，然后ingest，PDF，然后compile，然后query
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+误解：必须背熟全部 slash 命令。作者主张熟流程、用自然语言——DSH 在底层调用对应 /wiki:*，人脑记「阶段」而非「语法树」。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：运维严谨的 SRE
+
+让 Agent 自己读文档安装 Skill、用自然语言代跑 compile， reproducibility 和变更审计几乎为零，出了问题连版本都说不清。
+
+接下来，第四部分，【方法/工具卡】让 DSH 自主安装 LLM Wiki。
+
+在讲什么：LLM Wiki 原生提供 DSH Skill（文件级）；把官网与 GitHub 地址交给 Agent，自读文档安装并输出使用说明。
+
+操作：提示词写明目标（本地知识库）、仓库 https://github.com/nvk/llm-wiki 与站点 https://llm-wiki.net ，要求安装总结+完整说明。
+
+验收：快捷命令是否出现 /wiki 技能族；是否生成可阅读的安装/使用文档。
+
+避坑，装完不验证 /wiki 入口会导致后续 ingest 找不到技能。
+
+接下来，第五部分，【概念拆解卡】/wiki 命令地图（何时用）。
+
+/wiki：状态总览，列全部 topics——刚进项目先看。
+
+/wiki init：新研究域开工；可带一句范围描述。
+
+/wiki:ingest：链/文件/PDF/文本进主题资料区（raw）。
+
+/wiki:compile：资料≥约 5 篇后增量写成互相引用的 wiki 正文。
+
+/wiki:query：只读问答，不改文件。
+
+延伸：archive Inactive 主题；research 自动调研一条龙；lint --fix 修编译结果。
+
+接下来，第六部分，【方法/工具卡】人工智能知识库实例。
+
+init（自然语言）：建 model-reports（跟踪大模型技术报告：架构/训练/评测）与 agent-architectures（Agent 范式与机制）。
+
+ingest：把 files/ 下多篇 PDF（如 DeepSeek-V4.1-Flash、GLM-5.4、MiniMax-M3、Hermes、GEPA 等）分别注入对应 topic。
+
+compile：分别编译两主题，得到互引 wiki。
+
+query 示例：「请描述 DeepSeek v4.1 典型架构」——底层 /wiki:query，屏幕只读输出。
+
+增量：新文档仍 repeat ingest ，得到 compile ，得到 query。
+
+接下来，第七部分，【避坑清单卡】实操常忘项。
+
+跳过 compile：只有 raw 堆积，query 质量差——资料够量务必 compile。
+
+主题混放：model 报告与 agent 架构应用不同 topic，避免索引污染。
+
+只记命令不学流程：换 Harness 版本时 slash 名可能变，阶段思维更稳。
+
+严重程度，不 compile 为功能性致命。
+
+接下来，第八部分，【决策/选型表】slash 命令 vs 自然语言驱动。
+
+脚本化/文档复现，显式 /wiki:*，可版本化、可审计，纯聊天无留痕
+
+探索期、批量 PDF，自然语言列文件清单，少打错 topic 名，手写十几条 ingest
+
+CI 定时编译，将来界面/插件（下篇），作者已点出定时 compile 需求，指望人工每晚 compile
+
+接下来，第九部分，【跨概念对比表】本篇实操 vs 原理篇。
+
+目标，Hub/Topic/raw/wiki 架构，DSH 安装与命令走通，先懂再干
+
+入口，概念与对比 RAG，一段安装提示词 + PDF 清单，Agent 主观能动性
+
+产物，认知框架，两 topic 可 query 的知识库，闭环可触摸
+
+接下来，第十部分，【心法/原则卡】想法即应用起点。
+
+原则，界面化 topic 管理、点选 ingest、夜间定时 compile 等「还能怎么做」——AI 时代缺的是点子而非传统全栈经验。
+
+落地：本文闭环跑通后即列自己的三条效率痛点，为下篇 DSH 创造模式/插件改造铺路。
+
+边界：当前仍偏 CLI/对话；企业权限与审计需自扩展。
+
+接下来，第十一部分，总结与行动。
+
+结论
+
+LLM Wiki 对 DSH 是一等 Skill，安装可全托管给 Agent 并需验收 /wiki。
+
+init，得到ingest，得到compile，得到query 是固定节拍；两主题 AI 库示例覆盖模型报告与 Agent 架构文献。
+
+自然语言是 slash 的 façade，但流程理解不可省。
+
+下篇指向 GUI 与定时 compile，把对话式/wiki 式推进到应用级。
+
+用文内安装提示词在本地 DSH 装 LLM Wiki 并保存 Agent 输出的说明。
+
+为自己领域建 1 个 topic，ingest 3–5 份 PDF 后 compile 再 query 一个深度问题。
+
+列出你想界面化的 3 个操作（topic 总览、选文件 ingest、定时 compile）。
+
+总结
+
+行动清单
+
+关键认知转变
+
+个人知识库工程的第一公里从「背命令」变成「验证 Agent 是否装对 Skill + 能否重复跑通四步循环」。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！

@@ -1,5 +1,25 @@
 [
   {
+    "date": "2026-12-05",
+    "files": [
+      {
+        "path": "svgs/2026-12-05/dsh-llm-wiki-harness-practice.svg",
+        "title": "DSH+LLM Wiki 个人知识库应用开发实战（二）——DeepSeek Harness 接入 LLM Wiki（实操篇）",
+        "source": "https://juejin.cn/post/7715389266349817907"
+      },
+      {
+        "path": "svgs/2026-12-05/nextjs-16-5-native-go-support.svg",
+        "title": "Next.js 16.5 引入 Go：全栈框架开始拥抱原生语言！",
+        "source": "https://tonybai.com/2026/12/05/nextjs-16-5-native-go-support/"
+      },
+      {
+        "path": "svgs/2026-12-05/xiaozao-website-introduction.svg",
+        "title": "学员实践：小灶介绍",
+        "source": "https://xiangyugongzuoliu.com/xiaozao-website-introduction/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-03",
     "files": [
       {
