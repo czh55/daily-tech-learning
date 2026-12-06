@@ -1,0 +1,133 @@
+欢迎收听每日技术学习语音讲解。本期主题，Rex 定制指南：用 Lua 打造自己的终端工作流。标签包括Rex、Lua 定制、Go 三屏工作台。本次讲解预计时长 约 12 到 13 分钟，共 13 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：如何把每天重复的 Session/Window/Block 搭建，通过配置层、Custom Actions 与 Lua Events 三层能力沉淀成可 rex do 一键复用的个人工程资产，并在 Go 开发场景下做到 DEVELOP/TEST/SERVER 布局、无鼠标调窗与 cd 后标签自动对齐目录。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：配置层，init.lua，快捷键，然后自动化层，rex.action，布局 API，然后事件层，rex.on，pwd_changed
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+误解：改 init.lua 就等于远程机也生效。配置由跑 Rex Server 的那台机器读取，rex config reload 也必须在 Server 本机执行，不能指望 SSH 客户端替你重载 Server 配置。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：极简主义者 / 「默认 tmux 够用」派
+
+为调三个窗写 Lua、守守护进程和维护 Server 侧配置，维护成本已经超过每天手动 split 三十秒，工程化是 overkill。
+
+接下来，第四部分，【概念拆解卡】Lua 配置与模块化。
+
+在讲什么：默认 ~/.config/rex/init.lua（或 XDG_CONFIG_HOME/rex/init.lua），用 rex.bind 注册快捷键，用 require 拆成 actions / keys / modes。
+
+关键理解，文件自上而下执行只为「注册」；rex.session.new_window 等副作用应放在 rex.action.run 回调中。
+
+落地：mkdir -p ~/.config/rex ，得到 编写配置 ，得到 rex config check ，得到 rex config reload。
+
+边界：无定制需求时可不建配置；Mac 本地 Server 与独立 Linux Server 的配置文件位置不同，勿混用。
+
+原文：「真正调用 Rex API 创建窗口、执行命令的逻辑，应放在 Action 的回调函数中。」
+
+接下来，第五部分，【方法/工具卡】go_dev 一键 Go 工作台。
+
+布局：左侧大块 DEVELOP（编码/Git），右上 TEST（go test），右下 SERVER（跑服务看日志）。
+
+步骤：在 actions.lua 定义 rex.action{ name="go_dev", run=... }，用 rex.layout.block / horizontal / vertical 嵌套 ，得到 require("actions") ，得到 rex config reload ，得到 rex do go_dev。
+
+进阶：初始仅空白 Shell；可在各 Block 内手动 cd 与 go test ./...，也可在 Action 里进一步自动发命令（文章示意手动进入各块）。
+
+避坑，shell flavor 需与平台匹配（示例 com.superlogical.terminal.shell）；出错时用 error(err,0) 向上抛出。
+
+接下来，第六部分，【方法/工具卡】resize 独占模式（Key Modes）。
+
+思路：借鉴 Vim/tmux：Cmd+R 进入 resize 模式，方向键调 Pane，Enter 退出，恢复普通输入。
+
+操作：rex.mode("resize", { exclusive = true }) ，得到 绑定 resize/left|right|up|down 到 pane.resize；Shift+方向键 amount=15 大步调整 ，得到 resize/enter ，得到 client.mode.exit。
+
+关键理解，exclusive=true 时未绑定按键不会漏进终端，避免调窗时误输入命令。
+
+边界：仅 Client 侧模式切换；与 Server 配置 reload 无关。
+
+接下来，第七部分，【方法/工具卡】terminal.pwd_changed 自动改标签。
+
+机制：独立守护脚本（如 watch-pwd.lua）里 rex.on("terminal.pwd_changed", fn)，从 ev.pwd 取末级目录名，rex.session.set_block_label 更新 Block 标签。
+
+落地：多 Block 并行 cd 时，标签跟目录走，减少「这是哪个项目的终端？」的认知负担。
+
+边界：依赖事件守护进程常驻；仅改标签不改 Shell 环境本身。
+
+接下来，第八部分，【避坑清单卡】定制常见误区。
+
+远程重载幻觉：在 SSH 里改本地 Mac 的 init 不会让 Linux Server 生效——配置跟 Server 机器走。
+
+顶层副作用：在 init 顶层直接 new_window 会在每次 reload 时暴雷；放进 Action。
+
+非 exclusive 模式：调窗时按键泄漏进 vim/ssh，体验灾难级。
+
+严重程度，Server/配置机器搞错为致命；其余为小心级。
+
+接下来，第九部分，【决策/选型表】何时用哪一层能力。
+
+改一个拆窗快捷键，配置层 bind，改动最小，为单键写 Action
+
+每天同一三屏布局，go_dev 类 Action，可 CLI/调色板复用，纯手工 split
+
+临时调 Pane 比例，exclusive resize 模式，无鼠标、无按键泄漏，系统级拖拽
+
+cd 后认不出 Block，Lua Events，上下文自愈，固定标题永不改
+
+dotfiles 多机同步，actions/keys/modes 拆分，版本化清晰，单文件千行 init
+
+接下来，第十部分，【跨概念对比表】Rex Lua vs 传统 tmux 配置。
+
+布局表达，嵌套 layout 对象，split-window 命令串，Rex 更易组合复杂 Go 三屏
+
+可发现性，Command Palette + rex do，记前缀键，Action 对新手友好
+
+运行时感知，terminal.pwd_changed 等，需外部 hook，事件层是差异化点
+
+调窗模式，exclusive mode 内置，prefix + 绑定，语义接近，Rex 与 Block 模型一体
+
+接下来，第十一部分，【心法/原则卡】终端即可版本化工作流。
+
+原则，重复第三次的手工搭建，就该变成 rex do 动作并进入 dotfiles。
+
+为什么：文章定位 AI Agent 时代终端是调度面；Lua 工作台是未来 Agent 调度的基础设施。
+
+落地：配置层定偏好 ，得到 Action 封装布局 ，得到 Events 补上下文 ，得到 模块 require 便于同步。
+
+边界：定制解决不了 Shell/工具链本身缺失；Block 内命令仍需你自己会跑。
+
+接下来，第十二部分，总结与行动。
+
+结论
+
+Rex 把终端从被动 REPL 升级为配置 + Action + Event 三层可编程环境。
+
+go_dev 示范用 layout API 把 Go 编码/测试/服务观察固化为一次调用。
+
+exclusive resize 与 pwd_changed 分别解决调窗泄漏与多 Block 迷路。
+
+模块化 Lua + dotfiles 同步，为跨机与后续 Agent 调度打基础。
+
+在本机 Rex Server 上 rex config check，确认配置文件路径正确。
+
+实现并绑定 go_dev（或你的语言栈等价三屏），每天用 rex do 开工。
+
+加 resize 模式，一周内禁用鼠标拖 Pane。
+
+启用 watch-pwd.lua，观察多 Block 标签是否跟 cd 同步。
+
+总结
+
+行动清单
+
+关键认知转变
+
+终端准备时间不是「不可避免的仪式感」，而是可以像代码一样评审、版本化、一键复用的工程资产。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！

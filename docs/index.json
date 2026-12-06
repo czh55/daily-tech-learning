@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-06",
+    "files": [
+      {
+        "path": "svgs/2026-12-06/doubao-workbuddy-ppt-agent-benchmark.svg",
+        "title": "同提示词同模型生成复杂PPT，两大顶级智能体「过日子」能力大比拼",
+        "source": "https://juejin.cn/post/7715948353696006185"
+      },
+      {
+        "path": "svgs/2026-12-06/rex-lua-custom-terminal-workflow.svg",
+        "title": "Rex 定制指南：用 Lua 打造自己的终端工作流",
+        "source": "https://tonybai.com/2026/12/06/rex-lua-custom-terminal-workflow/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-05",
     "files": [
       {
