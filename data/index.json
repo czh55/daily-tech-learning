@@ -1,5 +1,25 @@
 [
   {
+    "date": "2026-12-07",
+    "files": [
+      {
+        "path": "svgs/2026-12-07/pqc-101-in-golang.svg",
+        "title": "AI 已敲响警钟：密码学的下一场迁移已经开始！",
+        "source": "https://tonybai.com/2026/12/07/pqc-101-in-golang/"
+      },
+      {
+        "path": "svgs/2026-12-07/rex-ai-agent-parallel-development-workspace.svg",
+        "title": "Rex × AI Agent：让多个 AI 编程助手在同一个终端工作空间并行协作",
+        "source": "https://tonybai.com/2026/12/07/rex-ai-agent-parallel-development-workspace/"
+      },
+      {
+        "path": "svgs/2026-12-07/tongren-acupuncture-mcp.svg",
+        "title": "一千年前铜人注水验针，今天我让 AI 把它点亮了",
+        "source": "https://www.cnblogs.com/gogoSandy/p/23891070"
+      }
+    ]
+  },
+  {
     "date": "2026-12-06",
     "files": [
       {

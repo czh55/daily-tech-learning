@@ -1,0 +1,125 @@
+欢迎收听每日技术学习语音讲解。本期主题，Rex × AI Agent：多 Agent 并行终端工作空间。标签包括Rex、多 Agent、Go 工作区。本次讲解预计时长 约 11 到 12 分钟，共 13 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：当多个长周期 AI 编程助手同时运行时，如何用 Rex 把 Session、Window、Block 变成可程序化隔离的工作空间，并通过 Skill、Hook 与 OSC 7501 让人类无需反复切屏即可掌握并行任务的状态与授权节点。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：Skill，CLI 指南，然后Session/Block，隔离运行，然后Hook，$REX_* 上下文，然后OSC 7501，结构化状态
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+误解：装了 Rex Skill 就等于 Agent 能随便改全仓库。Rex 只解决在哪里跑、如何隔离、状态如何可见；并行修改同一份代码仍会冲突，仍需模块拆分、Git Worktree 与合并策略。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：VPS 单终端派 / 「一个 Claude 窗口够用」
+
+多 Block、多 Hook 和 OSC 只是给少数多 Agent 极客加戏，维护 Rex Server 与学习成本远高于轮流在一个会话里排队提问。
+
+接下来，第四部分，【概念拆解卡】Session / Window / Block 映射。
+
+在讲什么：把 Rex 原语映射到多 Agent 工程：Session=项目级持久环境，Window=阶段视图，Block=单个 Agent 或进程。
+
+关键理解，Block 在 Server 侧持久，Client 断开任务仍跑——适合几十分钟级的 Agent 任务，而不只是人类盯着的 GUI 窗格。
+
+落地：rex new go-project --cwd ~/workspace/go-demo --window development 再对各 Agent rex run -s go-project -w development --split … --label agent-core -- claude。
+
+边界：不提供业务代码智能；并行不等于并发写同一文件。
+
+原文：「每个 Agent 都应该有独立的运行环境、可观察的输出和明确的任务边界。」
+
+接下来，第五部分，【方法/工具卡】rex skill setup 与 Hook。
+
+步骤：Cmd+Shift+P ，得到 Install Rex for Agents，或 rex skill setup（可加 --agent claude、--dry-run）；用 rex skill status 检查；新会话内启动 Agent。
+
+Skill 提供随 Rex 版本更新的 CLI 指南（rex skill show）；Hook 注入 Session/Block，避免 Agent 盲目 rex ls 枚举。
+
+避坑，Codex 需在 /hooks 批准 Hook；Claude Code 启动目录须已信任，否则 Hook 不执行。
+
+对比：Skill=教怎么用 Rex；Hook=告知「你正在哪个工位」。
+
+接下来，第六部分，【方法/工具卡】三 Agent 并行 Go 项目示范。
+
+分工：agent-core 修业务逻辑；agent-test 只补测试且不改生产代码；agent-review 只输出审查清单。
+
+工程实践：不同文件/模块、审查只读、最终统一测试；独立任务可用 Git Worktree 分目录。
+
+上下文：Agent 继承 $REX_SESSION、$REX_BLOCK、$REX_SERVER；区分「这里/旁边」（Agent 自身 Block）与「当前聚焦 Tab」（用户正在看的区域）。
+
+接下来，第七部分，【概念拆解卡】OSC 7501 程序状态协议。
+
+机制：程序经终端转义主动上报 idle|working|blocked|done|error，blocked 可带 kind=permission|question|auth。
+
+关键理解，比桌面通知更结构化——终端知道「在等什么」而不只是「有动静」。
+
+落地：在 Block 内用 base64 编码 msg 的 printf '\033]7501;state=working:app=…:msg=…\033\' 模拟；Agent 工具链可内置同类上报。
+
+边界：展示样式取决于 Rex Client；协议只定义状态语义。
+
+接下来，第八部分，【避坑清单卡】多 Agent 并行误区。
+
+同文件并发改：覆盖与测试抖动——按模块/Worktree 隔离。（致命）
+
+忽略 Hook 信任：Agent 失去 Block 感知，乱开 Session。（小心）
+
+把并行当编排：Rex 不替你做代码审查合并——人类仍要定合并策略。（小心）
+
+接下来，第九部分，【决策/选型表】何时需要 Rex Agent 工作区。
+
+单 Agent 短问短答，普通 IDE 终端，无长期隔离需求，多 Session 编排
+
+2+ 长任务并行，Rex 多 Block + Skill，持久化+标签化，多个独立 iTerm 窗手动盯
+
+等人批准/登录，OSC 7501 blocked，一眼知阻塞类型，刷日志猜状态
+
+跨模块并行开发，Worktree + 多 Block，降 git 冲突，同 cwd 三 Agent
+
+接下来，第十部分，【跨概念对比表】Rex Agent 工作区 vs 传统 tmux + 通知。
+
+Agent 可操作布局，Skill 内置 CLI 语义，需自定脚本，Rex 面向 Agent 一等公民
+
+状态语义，blocked/done 结构化，文本/标题碎片化，授权等待可机读
+
+上下文注入，Hook + 环境变量，一般无，少枚举、少误操作
+
+接下来，第十一部分，【心法/原则卡】终端是人类与 Agent 的共同调度面。
+
+原则，并行开发的空间隔离与状态可观测，应和代码一样被基础设施化。
+
+落地：Skill 一次配置 ，得到 每项目 Session ，得到 Block 标签化 Agent ，得到 OSC 报告阻塞。
+
+边界：任务拆分与代码合并仍属工程管理，Rex 不替代 Git 流程。
+
+接下来，第十二部分，总结与行动。
+
+结论
+
+Rex 用 Session/Window/Block 把长周期 Agent 装进可持久、可 CLI 操作的工作空间。
+
+Skill + Hook 让 Agent 会用 Rex 并知晓自身 Block，减少盲目枚举。
+
+Go 三 Agent 示范强调任务边界、只读审查与 Worktree 隔离并行风险。
+
+OSC 7501 把「等待授权」从日志噪声变成结构化状态。
+
+在本机执行 rex skill setup 并对使用的 Agent 新开 Rex 内会话。
+
+为一个真实 Go 仓库建 go-project Session，起 core/test/review 三个 Block。
+
+在 Block 内手测 OSC 7501 的 working ，得到 done ，得到 blocked(permission)。
+
+为并行任务试点 Git Worktree，避免同文件双写。
+
+总结
+
+行动清单
+
+关键认知转变
+
+终端不再只是人敲命令的壳，而是多 Agent 时代需要可编程隔离与可观测状态的共同工程场所。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！
