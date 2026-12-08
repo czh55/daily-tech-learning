@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-08",
+    "files": [
+      {
+        "path": "svgs/2026-12-08/ai-rewrites-software-world-rust-winner.svg",
+        "title": "写了 10 多年 Go，我不得不承认：AI 时代 Rust 的增长最猛，但赢家却不是它",
+        "source": "https://tonybai.com/2026/12/08/ai-rewrites-software-world-rust-winner/"
+      },
+      {
+        "path": "svgs/2026-12-08/octarine-review-iphone-script-rewrite.svg",
+        "title": "Octarine：在 iPhone 上用自己的 AI 指令改口播稿",
+        "source": "https://xiangyugongzuoliu.com/octarine-review-iphone-script-rewrite/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-07",
     "files": [
       {
