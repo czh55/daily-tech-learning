@@ -1,5 +1,30 @@
 [
   {
+    "date": "2026-12-09",
+    "files": [
+      {
+        "path": "svgs/2026-12-09/go-cgo-vs-purego-performance.svg",
+        "title": "Go 调用 C，purego 比 cgo 慢 9.7 倍，却赢在这三个地方",
+        "source": "https://tonybai.com/2026/12/09/go-cgo-vs-purego-performance/"
+      },
+      {
+        "path": "svgs/2026-12-09/iphone-use-ai-worker.svg",
+        "title": "46. 把 iPhone 变成 24 小时 AI 员工：找爆款、挖选题、存草稿",
+        "source": "https://xiangyugongzuoliu.com/46-iphone-use-ai-worker/"
+      },
+      {
+        "path": "svgs/2026-12-09/openrouter-state-of-ai-2026-agentic-usage.svg",
+        "title": "从 19% 到 79%：OpenRouter 2026 年度报告揭示 AI 的主要用户已不是人类",
+        "source": "https://tonybai.com/2026/12/09/openrouter-state-of-ai-2026-agentic-usage/"
+      },
+      {
+        "path": "svgs/2026-12-09/stardesk-uu-remote-overseas.svg",
+        "title": "UU 远程上了会员？海外版 StarDesk 免费版上手：手机连回家里电脑",
+        "source": "https://xiangyugongzuoliu.com/stardesk-uu-remote-overseas/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-08",
     "files": [
       {
