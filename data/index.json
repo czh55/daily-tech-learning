@@ -1,5 +1,25 @@
 [
   {
+    "date": "2026-12-10",
+    "files": [
+      {
+        "path": "svgs/2026-12-10/china-pqc-84-candidates-when-ready.svg",
+        "title": "84 个候选算法：中国自己的后量子密码，何时能用上？",
+        "source": "https://tonybai.com/2026/12/10/china-pqc-84-candidates-when-ready/"
+      },
+      {
+        "path": "svgs/2026-12-10/dsh-llm-wiki-harness-panel.svg",
+        "title": "DSH+LLM Wiki 个人知识库应用开发实战（三）——DeepSeek Harness 开发 LLM Wiki 应用插件（应用篇）",
+        "source": "https://juejin.cn/post/7717213995717165098"
+      },
+      {
+        "path": "svgs/2026-12-10/go-formal-verification-with-lean4.svg",
+        "title": "AI 写的 Go 代码怎么证明正确？土豆姐的答案是 Lean 4",
+        "source": "https://tonybai.com/2026/12/10/go-formal-verification-with-lean4/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-09",
     "files": [
       {
