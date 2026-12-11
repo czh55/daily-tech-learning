@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-11",
+    "files": [
+      {
+        "path": "svgs/2026-12-11/go-proposal-3117-map-element-field-assignment.svg",
+        "title": "map 里改个字段，Go 争了 14 年",
+        "source": "https://tonybai.com/2026/12/11/go-proposal-3117-map-element-field-assignment/"
+      },
+      {
+        "path": "svgs/2026-12-11/mygo-go-gui-framework-internals.svg",
+        "title": "514 倍！MyGo 1.0 用 Signals 重写 Go 的 GUI 引擎",
+        "source": "https://tonybai.com/2026/12/11/mygo-go-gui-framework-internals/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-10",
     "files": [
       {
