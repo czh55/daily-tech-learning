@@ -1,5 +1,15 @@
 [
   {
+    "date": "2026-12-12",
+    "files": [
+      {
+        "path": "svgs/2026-12-12/rust-vs-go-1m-loc-ai-coding-benchmark.svg",
+        "title": "Go 17:0 横扫 Rust？这份 AI 编程实测有点意外",
+        "source": "https://tonybai.com/2026/12/12/rust-vs-go-1m-loc-ai-coding-benchmark/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-11",
     "files": [
       {
