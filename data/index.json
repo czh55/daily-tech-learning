@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-14",
+    "files": [
+      {
+        "path": "svgs/2026-12-14/go-linux-run-linux-kernel-inside-go.svg",
+        "title": "23ms 启动 Linux：Go 进程里跑起了一个内核",
+        "source": "https://tonybai.com/2026/12/14/go-linux-run-linux-kernel-inside-go/"
+      },
+      {
+        "path": "svgs/2026-12-14/llamafactory-sft-lora-finetune.svg",
+        "title": "大模型训练全流程实战指南实战篇（二十）——LLamaFactory模型微调实战",
+        "source": "https://juejin.cn/post/7718805230493728811"
+      }
+    ]
+  },
+  {
     "date": "2026-12-13",
     "files": [
       {

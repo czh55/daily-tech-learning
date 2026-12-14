@@ -1,0 +1,151 @@
+欢迎收听每日技术学习语音讲解。本期主题，LLamaFactory 微调实战：专业数据与通用数据如何配比。标签包括LLamaFactory、LoRA SFT、Qwen3_32B、ModelScope。本次讲解预计时长 约 14 到 15 分钟，共 12 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：在已完成增量预训练合并的基座模型上，如何用 LLamaFactory 做领域 SFT——专业数据必须与通用数据按合理比例混合，如何通过 LoRA 超参、loss 区间与 checkpoint 合并导出选出可上线模型，并在训练异常时用对照表逐项调参。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：领域 SFT 数据，如 1 万条，然后通用指令数据，alpaca/firefly 等，然后cyber_sft_mix，dataset_info，然后LoRA SFT，rank 32，然后export 合并，多 checkpoint 评测
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+常见误解：「预训练学习率应远高于微调」一律适用于 LoRA。全文参数强调：全参微调才需极小学习率防遗忘；LoRA 冻结基座，仅训不到 1% 适配器，文中用 1e-4 甚至可略高于预训练，风险落在可插拔 adapter 而非核心权重。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：「纯领域数据最大化」派
+
+商务场景只要垂直题库准确率，掺一万条通用指令是在浪费 GPU 步数稀释梯度，1:1 配比是讨好综合 benchmark 的妥协而非单点最优。
+
+接下来，第四部分，【概念拆解卡】为什么微调不能只喂专业数据。
+
+在讲什么问题，已有大量领域语料，是否全部用于 SFT 就能最强领域模型？
+
+核心机制，预训练权重已编码通用语言与世界知识；窄分布 SFT 梯度会系统性把参数推离原流形——领域题更准，普通指令却跑题。
+
+关键理解，通用数据的作用不是「教新知识」，而是保住原能力并稀释过拟合；作者对照实验：不加通用数据时十个普通请求约三个跑题，补一万条通用后领域指标几乎不掉。
+
+典型场景，网络安全等专业 assistant 在 Qwen3_32B 预训练合并模型上继续 SFT。
+
+边界说明，极窄单场景可接受 3:1 专业偏置，但需接受通用能力下滑。
+
+「通用数据的作用不是教知识，而是保住模型原本就会的能力，同时稀释领域数据带来的过拟合。」
+
+接下来，第五部分，【方法/工具卡】通用数据抽样与混合脚本。
+
+标签：数据工程 · ModelScope
+
+核心思路：从 ModelScope 下载 alpaca-gpt4-data-zh、firefly、COIG-CQIA 等，按建议规模蓄水池抽样，与领域 jsonl 合并 shuffle。
+
+操作步骤，① pip install modelscope 并设 MODELSCOPE_CACHE；② modelscope download 到本地目录；③ 用统一 iter_records 处理 csv/jsonl/parquet；④ MD5 去重 instruction、过滤答案长度 30～2000；⑤ 本文示例：领域 10000 + 通用 10000（alpaca 6000 + firefly 4000）写入 cyber_sft_mix.jsonl；⑥ 在 dataset_info.json 注册 cyber_sft_mix。
+
+选型条件，需要中文指令多样性与真实口语问法时组合多源，而非单一数据源。
+
+避坑，不同源列名不一致，用 output 或 response 兼容；CSV 空单元格可能是 NaN。
+
+落地建议：固定随机种子 seed=42 做可复现抽样，合并前后打印专业/通用条数校验。
+
+接下来，第六部分，【决策/选型表】专业:通用 配比怎么选。
+
+极窄单任务 API，3:1 专业:通用，领域指标最大化，开放对话助手，通用请求明显跑题
+
+领域助理 + 日常指令，1:1（本文默认），两边都不太亏，0 通用，过拟合与跑题
+
+领域略降可接受，2:1，折中，继续加专业不加通用，验证 loss 升而通用降
+
+多轮对话占比高，保留 history 字段注册，与模板对齐，当单轮 alpaca 硬训，格式与模板不匹配
+
+接下来，第七部分，【方法/工具卡】cyber_sft.yaml 与训练启动。
+
+标签：LLamaFactory · LoRA
+
+核心思路：基座指向预训练合并模型 Qwen3_32B_cyber_pt，stage: sft，LoRA rank 32 / alpha 64，模板 qwen3_nothink。
+
+操作步骤，① 写 params/cyber_sft.yaml（cutoff_len 4096、bf16、gradient_checkpointing、cosine lr、warmup 0.1）；② llamafactory-cli train .../cyber_sft.yaml；③ 观察 logging_steps 的 loss/lr/grad_norm；④ plot_loss: true 出 PNG 趋势。
+
+选型条件，显存紧时保持 per_device_batch_size=1、accumulation=8，必要时 QLoRA。
+
+避坑，学习率勿超 2e-4；调参一次改一项并记录。
+
+对比相邻方法：相对全参 SFT，LoRA 允许更高 lr 因为破坏面限制在 adapter。
+
+接下来，第八部分，【跨概念对比表】loss 现象与调参方向。
+
+目标区间：unsloth 建议约 0.5，作者实践倾向 0.3～0.5，再低易过拟合。
+
+loss 几乎不降，template/字段映射错、lr 过小，核对 template；lr 提至 2e-4，致命
+
+loss 剧烈震荡，lr 偏大、effective batch 小，lr 减半；accumulation，得到16；warmup 0.1，小心
+
+训练降、验证升，过拟合，epoch 5，得到2；lora_dropout 0.1；加通用数据，小心
+
+loss 低却答非所问，重复样本、评测泄漏，去重；检查评测是否进训练集，致命
+
+显存 OOM，序列或 batch 过大，cutoff_len，得到2048；开 checkpointing；QLoRA，可修复
+
+接下来，第九部分，【避坑清单卡】checkpoint 选取与导出。
+
+坑名，直接拿最后一个 adapter 上线
+
+原因，save_steps 会产生多段 checkpoint，末段未必验证最优。
+
+原文说法：在 loss 0.3～0.5 间随机挑 1～5 个，有 val 时优先验证 loss 低者，再各自 export 做完整评测。
+
+解法，配置 val_size: 0.05、eval_steps: 100；merge yaml 基于预训练合并模型而非原始 base。
+
+严重程度，致命
+
+坑名，导出目录磁盘不足
+
+原因，32B 级合并模型约 60+ GB。
+
+解法，export_dir 独立大分区，与 adapter 日志分开。
+
+严重程度，小心
+
+接下来，第十部分，【心法/原则卡】训练完成不等于学得对。
+
+原则，导出合并只表示训练流水线结束，质量要靠领域集 + 通用集对比评测与 badcase 反哺数据。
+
+为什么重要，下一篇作者将用 EvalScope 对比 SFT 前后——没有评测的 loss 只是代理指标。
+
+原文支撑：强调逐项改超参、固定 system、格式增强样本比例等数据侧治理。
+
+怎么落地，为 0.3～0.5 loss 段各导出一个模型；预留同一套 hold-out 评测；记录哪个 checkpoint 在通用集未退化。
+
+适用边界，系列文假设已具备预训练合并模型与领域 jsonl，新手需先完成第 17～19 篇数据链路。
+
+接下来，第十一部分，总结与行动。
+
+结论
+
+SFT 必须混合通用数据，否则窄领域梯度损害预训练通用表达能力
+
+推荐 ModelScope 多源抽样 + 蓄水池去重，本文采用 1:1 一万对一万并注册 dataset_info
+
+LoRA rank 32、lr 1e-4、模板 qwen3_nothink；loss 目标约 0.3～0.5，异常按对照表单项调整
+
+从多 checkpoint export 合并后做完整评测，勿迷信最后一步
+
+训练完成需接 EvalScope 等领域/通用对比与 badcase 迭代（下文预告）
+
+为当前领域 jsonl 按 1:1 生成 mix 文件并核对 shuffle 后条数
+
+从 alpaca/firefly 各抽样一次，固化脚本与 seed 写入仓库
+
+复制 cyber_sft.yaml，改 model 路径与 output_dir 后启动一次短 epoch 试跑看 loss 曲线
+
+开启 val_size 0.05，在 0.3～0.5 区间 export 至少两个 adapter 做 A/B
+
+建立「改参日志」：每次只动 lr、accumulation 或 epoch 一项
+
+总结：
+
+行动清单：
+
+关键认知转变：微调不是在预训练知识上「再刷一遍题库」，而是在不摧毁通用流形的前提下学会领域表述——数据配比与评测集划分与 yaml 超参同等重要。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！
