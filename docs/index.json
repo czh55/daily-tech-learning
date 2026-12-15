@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-15",
+    "files": [
+      {
+        "path": "svgs/2026-12-15/programming-languages-for-ai-agents.svg",
+        "title": "Go、Rust 之后，下一代编程语言为 AI Agent 而生",
+        "source": "https://tonybai.com/2026/12/15/programming-languages-for-ai-agents/"
+      },
+      {
+        "path": "svgs/2026-12-15/rust-reference-std-layering-core-alloc-std.svg",
+        "title": "Rust 为什么把标准库拆成 core、alloc、std 三层？",
+        "source": "https://tonybai.com/2026/12/15/rust-reference-std-layering-core-alloc-std/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-14",
     "files": [
       {

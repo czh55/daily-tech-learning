@@ -1,0 +1,181 @@
+欢迎收听每日技术学习语音讲解。本期主题，Rust 为什么把标准库拆成 core、alloc、std 三层？。标签包括no_std、标准库分层、嵌入式、HashMap / hashbrown。本次讲解预计时长 约 16 到 17 分钟，共 14 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：如何用「实现某功能需要什么外部能力」这条判断线理解 core、alloc、std 的单向依赖边界，以及为何日常用的 std::Vec 与 alloc::Vec 是同一类型、默认 HashMap 却必须落在 std。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：core，无堆、无 OS，然后alloc，需全局分配器，然后std，OS/运行时服务
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+常见误解：「#![no_std] = 不能用 Vec/String」。实际上只要 extern crate alloc 且宿主提供 GlobalAlloc，堆类型仍可在无 OS 库中使用；no_std 说的是不默认链接 std，而非禁止堆。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：「标准库就该一家包办」的 Go/Python 实用派
+
+三层拆分让新手在读文档、配 feature、选 hashbrown 上持续付认知税，业务交付速度未必赚回嵌入式那一点可移植性。
+
+接下来，第四部分，【概念拆解卡】用「需要什么」划边界。
+
+在讲什么问题，单片机、WASM、Linux 服务端能否共用同一套 Option/Iterator 语义？若只有一个铁板 std 会怎样？
+
+核心机制，core 提供与平台无关的语言设施；alloc 在 core 上增加堆分配抽象（不关心分配器从哪来）；std 再叠操作系统与平台运行时（文件、网络、线程、系统时间等）。
+
+关键理解，拆分动机是可移植、按需付费、抽象统一——无 OS 不应失去 Result/Iterator，有 OS 的应用也不必为固件场景背走整套 syscall 依赖。
+
+典型场景，库作者在 Cargo.toml 用 default-features = false + features = ["alloc"] 同时服务服务器与嵌入式。
+
+边界说明，分层不是绝对公式（如不同 WASM target 对 std 支持不同）；Atomic 是否在 core 还取决于 target_has_atomic。
+
+「用多少能力，就依赖多少能力。每增加一层，就增加一类对运行环境的要求。」
+
+接下来，第五部分，【概念拆解卡】Duration 与 Instant 的对照。
+
+在讲什么问题，为什么同样是「时间」，一个落在 core、一个在 std？
+
+核心机制，Duration 是时间长度的数值封装，不读系统时钟；Instant 表示单调时间点，需要平台计时能力。
+
+关键理解，归属看默认实现依赖什么环境能力，而非名字是否像「系统概念」。
+
+典型场景，嵌入式用 Duration 做超时计算；需要真实单调时钟才引入 std 或平台 crate。
+
+边界说明，若在 no_std 库中需要类似 Instant，要靠目标平台或专用 crate，不能假设 std 时间 API 存在。
+
+接下来，第六部分，【方法/工具卡】验证 std 只是聚合入口。
+
+标签：上手实验 · 类型同一性
+
+核心思路：用赋值兼容性证明 std::vec::Vec 与 alloc::vec::Vec 是同一类型；用 type_name 作诊断（非稳定 API）。
+
+操作步骤，① cargo new std_layers；② 在 main 中同时 use std::... 与 extern crate alloc；③ 打印 type_name 并做 let v2: alloc::vec::Vec<i32> = v1; 无转换赋值；④ cargo run 观察 Option，得到core、Vec，得到alloc、HashMap，得到std 路径。
+
+选型条件，业务二进制默认只用 use std::...；写可移植库时才需要显式区分层级。
+
+避坑，不要把 type_name 输出当作类型定义位置的稳定证明，赋值测试才是硬证据。
+
+落地建议：阅读依赖库的 feature 时，对照「库本身是否 no_std」与「最终二进制是否 std」——二者可以不同。
+
+接下来，第七部分，【概念拆解卡】HashMap 为何不在 alloc。
+
+在讲什么问题，BTreeMap 在 alloc，HashMap 却在 std——同样要堆，为何待遇不同？
+
+核心机制，默认 RandomState + SipHash 需要高质量随机种子防 HashDoS；alloc 刻意不强制「安全随机源」或 OS 存在。
+
+关键理解，分层看「默认实现的依赖」，不是看「概念上能否用堆实现哈希表」。
+
+典型场景，no_std 用 hashbrown（default-features = false + extern crate alloc）；处理不可信输入时慎换无 HashDoS 防护的 BuildHasher。
+
+边界说明，社区 hashbrown 版本与 feature 影响默认哈希器；安全需求须读文档再选 hasher。
+
+相关概念：hashbrown 也是 std HashMap 的底层实现基础，但在 no_std 需自行承担随机性与安全选型。
+
+接下来，第八部分，【方法/工具卡】no_std + alloc 库实战。
+
+标签：库作者 · feature 设计
+
+核心思路：库 crate 设 #![no_std] + optional alloc feature；二进制 crate 正常用 std 调用该库。
+
+操作步骤，① cargo new nostd_demo 建 lib+bin；② lib 中 #![cfg_attr(not(feature="std"), no_std)] 与 #[cfg(feature="alloc")] extern crate alloc；③ 在 Cargo.toml 定义 default = ["std"]、alloc = []、std = ["alloc"]；④ bin 依赖 lib 跑通 String/Vec 封装逻辑。
+
+选型条件，希望同一 crate 同时上云端 WASM、MCU 时优先考虑三层 feature 而非复制代码。
+
+避坑，自实现 GlobalAlloc 不是「给 Vec 一块静态数组」就够，须正确处理布局、对齐、分配与释放。
+
+接下来，第九部分，【跨概念对比表】Rust 分层 vs Go「大而全」std。
+
+设计哲学，小核心 + 生态竞争，开箱即用、广度优先，逐步模块化、平台分化，Rust 用 crate 边界换多端移植
+
+随机数/正则等，多在 crates.io，常内置或 x/exp，偏标准+三方，Rust 降低核心兼容包袱
+
+无 OS 目标，core 仍可用，不适用，依赖实现，嵌入式/WASM 受益明显
+
+日常开发摩擦，std 重导出抹平，单一 import 路径，头文件/模块复杂，业务仍可只写 std
+
+接下来，第十部分，【避坑清单卡】no_std 三个误区。
+
+坑名，no_std 等于不能用堆
+
+原因，混淆「不链接 std」与「禁止动态分配」。
+
+原文说法：引入 alloc 并由宿主提供分配器即可使用 Vec/String。
+
+解法，库开 alloc feature，文档写清分配器由谁提供。
+
+严重程度，致命（架构误判）
+
+坑名，加 no_std 就能直接跑单片机
+
+原因，还需 target、分配器、panic 策略、启动代码等一整套移植。
+
+解法，按嵌入式 book 完成 target 与 runtime 配置，而非只改 crate 属性。
+
+严重程度，小心
+
+坑名，no_std 库不能写测试
+
+原因，测试可在 host 上开 std feature 跑单元测试。
+
+解法，#[cfg(test)] 下启用 std 或使用 std feature 的 dev-dependency。
+
+严重程度，可忽略（流程问题）
+
+接下来，第十一部分，【决策/选型表】目标环境选哪一层。
+
+普通 Linux/macOS 服务，只用 std 入口，文件/网络/线程一站式，手写 syscall，重复造轮子且不安全
+
+RTOS / 裸机算法库，core 或 core+alloc，无 OS 仍可共享迭代器/错误类型，强依赖 std::fs，链接失败或体积暴涨
+
+WASM 需动态内存，alloc + 宿主分配器，与 OS 解耦，假设 std 全可用，部分 target 无完整 std
+
+no_std 要哈希表，hashbrown + 安全 hasher，不强制 RandomState/OS 随机源，照搬 std::HashMap，需要 std crate
+
+读开源库 Cargo.toml，对照 features 表，分清 alloc/std 开关含义，只看 crate 名，误判能否用于嵌入式
+
+接下来，第十二部分，【心法/原则卡】按能力付费的标准库哲学。
+
+原则，先问「这个功能需要堆吗？需要 OS 服务吗？默认实现还依赖什么？」再决定放 core、alloc 还是 std。
+
+为什么重要，HashMap 案例说明「类型概念」与「默认实现依赖」可以分道扬镳。
+
+原文支撑：作者强调可移植、按需付费、抽象统一三大动机，并对比 Go 大而全与 Rust 克制核心。
+
+怎么落地，设计库时先画依赖矩阵；对外暴露 std/alloc/core 三档 feature；文档写明最低环境需求。
+
+适用边界，纯业务 CRUD 可一辈子只碰 std；系统库/OS/嵌入式作者必须精通三层。
+
+接下来，第十三部分，总结与行动。
+
+结论
+
+core / alloc / std 按「需不需要堆、需不需要 OS/平台服务」单向堆叠
+
+std 大量重导出，日常 std::Vec 与 alloc::Vec 是同一类型
+
+HashMap 进 std 是因为默认 RandomState 需要安全随机源，不是「哈希表本身离不开 OS」
+
+no_std 可与 alloc 共存；库与最终二进制对 std 的依赖可以分离
+
+相对 Go 大而全 std，Rust 选择小核心 + crates.io 生态竞争
+
+本地跑通文中的 std_layers 与 nostd_demo，亲手验证类型同一性与 feature
+
+打开正在用的依赖 crate，读懂 default-features 与 alloc/std 开关
+
+若在 no_std 需要映射表，评估 hashbrown 版本与 BuildHasher 安全属性
+
+遇到编译路径出现 core:: / alloc:: 错误时，用「需要什么能力」判断该升哪一层
+
+写可复用库前用表格列出：仅 core、要堆、要 OS 三类 API 分别放哪
+
+总结：
+
+行动清单：
+
+关键认知转变：标准库不是一本书厚度的 API 列表，而是一套按运行环境能力切割的依赖契约——看懂三层，才算从「会写 Rust」进入「会设计可移植 Rust」。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！
