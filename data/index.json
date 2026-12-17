@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-17",
+    "files": [
+      {
+        "path": "svgs/2026-12-17/ai-coding-era-property-based-testing.svg",
+        "title": "AI 写代码的时代，为什么古老的属性测试突然火了？",
+        "source": "https://tonybai.com/2026/12/17/ai-coding-era-property-based-testing/"
+      },
+      {
+        "path": "svgs/2026-12-17/go-vs-rust-planetscale-2026.svg",
+        "title": "Go vs Rust 2026：底层对决，该选谁？",
+        "source": "https://tonybai.com/2026/12/17/go-vs-rust-planetscale-2026/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-16",
     "files": [
       {
