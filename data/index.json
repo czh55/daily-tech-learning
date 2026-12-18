@@ -1,5 +1,15 @@
 [
   {
+    "date": "2026-12-18",
+    "files": [
+      {
+        "path": "svgs/2026-12-18/yaegi-v2-complete-go-interpreter.svg",
+        "title": "号称最完整的 Go 解释器：Yaegi v2 如何逼近原生 Go？",
+        "source": "https://tonybai.com/2026/12/18/yaegi-v2-complete-go-interpreter/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-17",
     "files": [
       {
