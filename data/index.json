@@ -1,5 +1,25 @@
 [
   {
+    "date": "2026-12-19",
+    "files": [
+      {
+        "path": "svgs/2026-12-19/anthropic-rattle-programming-language-for-ai-agents.svg",
+        "title": "Anthropic 造了一门给 AI 写的编程语言，人类还需要学吗？",
+        "source": "https://tonybai.com/2026/12/19/anthropic-rattle-programming-language-for-ai-agents/"
+      },
+      {
+        "path": "svgs/2026-12-19/go-128-faster-build-smaller-object-files.svg",
+        "title": "Go 1.28：编译提速 20%，目标文件缩小 20%！",
+        "source": "https://tonybai.com/2026/12/19/go-128-faster-build-smaller-object-files/"
+      },
+      {
+        "path": "svgs/2026-12-19/volcengine-five-step-agent-org-efficiency.svg",
+        "title": "从一个 AI 助理到一套组织能力：火山引擎五步路径拆解如何从个人提效到组织提效",
+        "source": "https://juejin.cn/post/7720517035235573760"
+      }
+    ]
+  },
+  {
     "date": "2026-12-18",
     "files": [
       {
