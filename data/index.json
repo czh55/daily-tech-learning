@@ -1,5 +1,30 @@
 [
   {
+    "date": "2026-12-20",
+    "files": [
+      {
+        "path": "svgs/2026-12-20/artex-go-autonomous-ai-penetration-testing.svg",
+        "title": "GitHub 爆火 4 万 Star！ARTEX 这个 Go 项目让 AI 自己做渗透测试",
+        "source": "https://tonybai.com/2026/12/20/artex-go-autonomous-ai-penetration-testing/"
+      },
+      {
+        "path": "svgs/2026-12-20/go-post-quantum-cryptography-status.svg",
+        "title": "Go 后量子密码，现在到哪一步了？",
+        "source": "https://tonybai.com/2026/12/20/go-post-quantum-cryptography-status/"
+      },
+      {
+        "path": "svgs/2026-12-20/notchnook-claude-code-notch.svg",
+        "title": "NotchNook Pro 介绍：把 MacBook 刘海变成音乐、日历和 AI 审批小工作台",
+        "source": "https://xiangyugongzuoliu.com/notchnook-claude-code-notch/"
+      },
+      {
+        "path": "svgs/2026-12-20/the-last-human-who-didnt-need-ai.svg",
+        "title": "最后一个不需要 AI 的人",
+        "source": "https://tonybai.com/2026/12/20/the-last-human-who-didnt-need-ai/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-19",
     "files": [
       {
