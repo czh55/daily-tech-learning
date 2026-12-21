@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-21",
+    "files": [
+      {
+        "path": "svgs/2026-12-21/deterministic-simulation-testing-in-go.svg",
+        "title": "别再靠运气测并发：Go 确定性模拟测试实战",
+        "source": "https://tonybai.com/2026/12/21/deterministic-simulation-testing-in-go/"
+      },
+      {
+        "path": "svgs/2026-12-21/seedance-26-metro-action-short.svg",
+        "title": "我用 Seedance 2.6 拍了条30秒地铁动作戏，AI 视频终于能打了",
+        "source": "https://juejin.cn/post/7721582591594446867"
+      }
+    ]
+  },
+  {
     "date": "2026-12-20",
     "files": [
       {
