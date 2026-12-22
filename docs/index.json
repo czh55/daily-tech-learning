@@ -1,5 +1,25 @@
 [
   {
+    "date": "2026-12-22",
+    "files": [
+      {
+        "path": "svgs/2026-12-22/ai-human-review-capability-inflection-point.svg",
+        "title": "当 AI 不再需要人类审核：一个正在逼近的能力拐点",
+        "source": "https://tonybai.com/2026/12/22/ai-human-review-capability-inflection-point/"
+      },
+      {
+        "path": "svgs/2026-12-22/go-128-build-cache-auto-trim.svg",
+        "title": "Go 1.28 终于出手了！困扰开发者 8 年的 GOCACHE 问题要解决了",
+        "source": "https://tonybai.com/2026/12/22/go-128-build-cache-auto-trim/"
+      },
+      {
+        "path": "svgs/2026-12-22/taigongqimen-website-introduction.svg",
+        "title": "学员实践：太公奇门介绍",
+        "source": "https://xiangyugongzuoliu.com/taigongqimen-website-introduction/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-21",
     "files": [
       {
