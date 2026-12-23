@@ -1,0 +1,123 @@
+欢迎收听每日技术学习语音讲解。本期主题，Go CPU Profile 的 Latency 采样：并行度校正后的挂钟贡献。标签包括Go #83669、pprof、Dmitry Vyukov、延迟优化。本次讲解预计时长 约 12 到 13 分钟，共 12 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：多核 Go 服务里，传统 CPU Profile 按 CPU 时间占比会把已充分并行的热点放大、把仍串行的短路径几乎抹平；Proposal #83669 如何通过采样间隔隐含并行度、在既有 CPU Profile 中增加 latency 样本类型，让你在同一文件里回答「谁真正拖慢墙上时钟」而不另起一套剖析流程。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：CPU Profile，cpu 样本，然后latency 样本，并行度校正，然后Block / Mutex，然后Execution Trace
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+新增的 latency 衡量的是CPU 活跃执行时间经并行度分摊后的贡献，不包含等数据库、网络、磁盘或锁阻塞的 Off-CPU 时间——那些仍要靠 Trace 与 Block/Mutex Profile。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：资深 SRE / 「火焰图够用了」派
+
+云上多数延迟在下游与排队，proposal 里的 latency 仍锁在 On-CPU 采样壳里，对治理 P99 不过是多一个容易误读的百分比列，真正的金矿还是 trace 与 RED 指标而非再造 Quartz 1990 年的旧概念。
+
+接下来，第四部分，【概念拆解卡】CPU Time vs Wall-clock Time。
+
+在讲什么问题，优化目标为「请求更快完成」时，只看 CPU 占比可能优化错函数。
+
+关键理解，128 核机器上 2 秒串行 + 1 秒满并行共 3 秒挂钟、130 CPU 秒；CPU Profile 串行阶段约 1.5%，Latency 视角约 66.7%。
+
+关系：CPU Profile 服务吞吐与资源利用；Latency Profile 服务单次完成时间与用户体感。
+
+落地：压测时同时问「CPU 烧在哪」和「挂钟卡在哪」。
+
+边界：单线程程序两者近似重合，legacy 单体脚本收益有限。
+
+原文：如果我们的目标是减少程序完成时间，那么真正值得关注的，显然是第一阶段。但传统 CPU Profile 却几乎把它隐藏了起来。
+
+接下来，第五部分，【心法/原则卡】TensorFlow 案例：CPU 90% 不是该下手处。
+
+原则，已高度优化的热点（矩阵乘）在 Latency Profile 里可能仍显眼，但边际收益低；Latency 会把几乎看不见的 Python 循环错误放大到约 70%。
+
+怎么落地，先 Latency 找「挂钟大户」，再决定值得改算法还是改调用结构；Dmitry 修循环外提一次约 30% 延迟，并行化 Max Pooling 再约 30%，合计最高约 3 倍。
+
+反面：跟着 CPU Profile 死磕已向量化的 matmul 可能浪费季度。
+
+原文：传统 CPU Profile 不仅可能遗漏真正的延迟瓶颈，甚至可能让开发者把精力集中在已经高度优化、实际上并不值得继续投入的代码上。
+
+接下来，第六部分，【方法/工具卡】Proposal #83669 怎么用。
+
+核心思路：在现有 CPU Profile 增加第三种 Sample Type latency（纳秒），不新增公开 API 与 CLI 开关。
+
+操作步骤，① 照旧 runtime/pprof.StartCPUProfile / go test -cpuprofile / net/http/pprof ② 默认 go tool pprof 仍显示 cpu ③ 看延迟视图：go tool pprof -sample_index=latency cpu.prof 或在 Web UI 选 latency。
+
+实现要点：100Hz 采样下，N 个可运行线程使样本间隔约 T/N；用相邻样本实际间隔估算每样本 latency 权重，并对空闲、丢样、Windows 轮询线程做 clamp/分摊。
+
+避坑，提案尚未合并，行为与开销以最终 release note 为准；别把实验性 profile 当 SLA 证据链唯一来源。
+
+接下来，第七部分，【概念拆解卡】为何不用「活跃 P 数」当并行度。
+
+原因一：15 个 cgo 线程 + 1 个 Go 线程时活跃 P 可能为 1，但机器 16 路在跑——间隔法能把非 Go 线程采样算进去。
+
+原因二：P「活跃」不等于占 CPU（ syscall、缺页、抢占、自旋）。
+
+原因三：容器限 CPU 时 16 个 P 可能只分到 4 核，按 P 计数会高估并行、低估每样本挂钟权重。
+
+边界：采样间隔法依赖信号到达规律，极端调度噪声下仍需与 Trace 交叉验证。
+
+接下来，第八部分，【跨概念对比表】样本类型与工具。
+
+度量对象，CPU 执行时间，并行度校正后的 CPU 活跃贡献，调度、阻塞、I/O 时间线，latency 补 CPU 盲区
+
+优化目标，吞吐、能效、利用率，完成时间、构建时长，等待与临界区，目标不同工具不同
+
+Off-CPU，不覆盖，仍不覆盖，覆盖，必须组合使用
+
+学习成本，已普及，同一文件多索引，Trace 学习曲线陡，83669 降低门槛
+
+接下来，第九部分，【决策/选型表】性能调查先开哪种视图。
+
+API P99 变慢但 CPU 不高，Trace + Block/Mutex，再看 latency 样本，可能在等 I/O 或锁，只盯 cpu 样本，Off-CPU 不在 latency 里
+
+批处理墙钟长、CPU 也满，cpu 与 latency 对照，区分并行段 vs 串行段，只看火焰图最高帧，并行段天然占 CPU 比
+
+成本优化、降核数，cpu 样本为主，关注算力消耗，用 latency 当账单，指标语义不同
+
+regression 对比，同版本 pprof 双索引对比，同一采集文件，混用不同工具导出格式，可比性差
+
+接下来，第十部分，【避坑清单卡】Latency Profile 误解。
+
+坑：把 latency 当端到端 RTT — 原因：名称联想 — 解法：Off-CPU 用 Trace — 严重程度：致命。
+
+坑：latency 低占比函数绝对不优化 — 原因：仍可能是串行关键路径 — 解法：结合关键路径分析 — 严重程度：小心。
+
+坑：认为 CPU Profile「错了」 — 原因：指标目标不同 — 解法：按优化目标选视图 — 严重程度：可忽略。
+
+接下来，第十一部分，总结与行动。
+
+结论
+
+多核时代 CPU 时间与挂钟时间叙事分裂，Dmitry 借 Linux perf 与 TensorFlow 实践把 Normalized Processor Time 思路推进到 Go pprof
+
+#83669 在不动 API 的前提下加 latency 样本，用采样间隔反推并行度，并处理空闲、丢样与 Windows 特例
+
+放弃纯 GMP 活跃 P 是为包容 cgo、真实 CPU 占用与 cgroup 限核
+
+Latency 与 Trace/Block/Mutex 互补，共同回答「程序究竟慢在哪」
+
+跟进 golang/go#83669 与 CL 869881，在 tip 可用时试跑双索引 profile
+
+对当前最慢 Go 服务做一次「cpu vs latency」对照实验（即便先用 perf 演讲中的方法论）
+
+团队 wiki 补充：优化延迟时先查串行段与 Off-CPU，再动算法
+
+保留现有 Trace 工作流，不把 latency 样本单一化
+
+读 Quartz (1990) 与 LWN latency profiling 文章，建立历史上下文
+
+总结：
+
+行动清单：
+
+关键认知转变：性能优化要多问一句——「哪个函数真正拖慢了整个程序？」而不止于「谁消耗了最多 CPU」。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！

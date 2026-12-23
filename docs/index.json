@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-23",
+    "files": [
+      {
+        "path": "svgs/2026-12-23/blood-language-open-source-systems-programming.svg",
+        "title": "Blood 开源了！AI 时代，系统编程语言又来了新玩家",
+        "source": "https://tonybai.com/2026/12/23/blood-language-open-source-systems-programming/"
+      },
+      {
+        "path": "svgs/2026-12-23/go-latency-profiling-runtime-pprof.svg",
+        "title": "Go 性能分析迎来新视角：CPU Profile 也要懂 Latency 了！",
+        "source": "https://tonybai.com/2026/12/23/go-latency-profiling-runtime-pprof/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-22",
     "files": [
       {
