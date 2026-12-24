@@ -1,0 +1,119 @@
+欢迎收听每日技术学习语音讲解。本期主题，NVIDIA NOCA：Computer Use 的安全执行基础设施。标签包括Computer Use、安全护栏、OpenShell 沙箱、Go 编排层。本次讲解预计时长 约 11 到 12 分钟，共 11 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：当 AI Agent 能像人一样操作桌面、浏览器和终端时，如何把凭证、权限、审批与完成验证放在模型之外的确定性软件里，使即使沙箱被攻陷或模型被误导，影响仍被限制在任务范围内且副作用可被核查。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：Operator Host，CLI / 凭证 / 编排，然后Agent Sandbox，规划与工具提议，然后Target Machine，三类 Controller
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+五项 Runtime 级保护（协调而非重放、精确审批、证据门控完成）主要在 Native 模式由 NOCA 自带 Runtime 提供；Lite 模式直连 Controller 时不能假设这些保护自动生效。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：「模型会越来越好」派 / 反对安全开销的产品负责人
+
+五项控制把每次点击都绑观察版本和一次性审批，交互延迟与集成成本会吃掉「让 Agent 像人一样干活」的效率红利，小规模团队更可能继续用高权限 RPA 赌模型别 hallucinate。
+
+接下来，第四部分，【概念拆解卡】Computer Use 与 NOCA 的定位。
+
+在讲什么问题，API/MCP 覆盖不到的系统，人却能通过 UI/终端操作；Agent 要参与这类工作就必须 Computer Use，同时必须克制越权与误操作。
+
+关键理解，NOCA（NVIDIA-Labs Open Computer Agent）是面向研究的开源工具包，目标不是「更聪明的模型」，而是「模型外的约束与验证」。
+
+关系：相对纯浏览器自动化，多了桌面可访问性与持久终端会话；相对单一 Coding Agent，强调跨应用工作流与多 Controller 复用。
+
+落地：研究可从 clone github.com/NVIDIA/NOCA、读官方文档与 NVIDIA Research《Five Controls…》对照五项机制。
+
+边界：实验框架，遏制实验仍在进行；不能当作已充分验证的企业级安全产品直接上生产。
+
+原文：模型提出计划、操作和完成声明，周围的确定性软件负责决定 Agent 能访问什么、哪些操作可以生效，以及任务何时算真正完成。
+
+接下来，第五部分，【方法/工具卡】三类 Controller 能力与选型。
+
+Computer Controller：截图 + 可访问性（Windows UI Automation / Linux AT-SPI / macOS Accessibility），处理鼠标键盘与 TOCTOU 校验。
+
+Browser Controller：基于 CDP 与 browser-use，用页面结构与元素索引交互，优于纯截图点选。
+
+Terminal Controller：持久 Shell、异步命令状态、读写文件系统。
+
+操作步骤，① 独立部署目标机 Controller（FastAPI）② Sandbox 内 Agent 通过受控通道调用 ③ Lite 模式下由外部 Agent/人读状态再下发调用。
+
+避坑，只封浏览器不等于封住数据外泄——同一账户还可走终端、剪贴板等其他路径。
+
+接下来，第六部分，【避坑清单卡】五项安全机制的使用前提。
+
+坑：凭证放进 Sandbox — NOCA 要求 API Key/SSH 留在 Host，经 Host Relay 转发 — 严重程度：致命。
+
+坑：拿过期截图点击 — 必须用 Observation-bound Actions — 解法：让 Controller 拒执行并令 Agent 重新观察 — 严重程度：致命。
+
+坑：网络中断后盲目重试表单 — 应 Reconciliation，标记不确定并人工介入 — 严重程度：致命。
+
+坑：批准「可以点击」而非批准具体调用 — 需要 Exact-call Approvals 绑定参数与观察 — 严重程度：小心。
+
+坑：相信模型口头「已完成」 — Evidence-gated Completion 要求 Assessor + 本次执行的有效观察引用 — 严重程度：小心。
+
+接下来，第七部分，【决策/选型表】Native / Codex / Lite 与团队场景。
+
+端到端研究 NOCA 安全论文同款能力，Native，含规划、评估、恢复与 Runtime 五项控制，Lite 直连，缺协调/证据门控等
+
+已有 Codex 任务流，Codex，统一任务接口，假设与 Native 同等安全，需核对实际启用的控制
+
+自研 Agent 只要计算机操作面，Lite + 自建 Harness，复用 Controller，零改造接生产账户，继承目标账户全部权限
+
+企业最小权限，任意模式 + 专用低权账户 VM，沙箱不能替代账户策略，管理员账户当 Target，Agent 继承该账户能力
+
+接下来，第八部分，【跨概念对比表】模型内推理 vs 模型外确定性地。
+
+凭证暴露面，易随 Agent 进程泄露，Host 持有，Relay 签名调用，失陷沙箱不等于拿到 Key
+
+副作用操作，可能幻觉重复提交，不确定则协调，禁止盲目重放，分布式不确定性处理
+
+完成判定，自然语言声明，计划拆解 + 证据引用，可审计的执行记录
+
+Go 开发者切入点，—，Cobra/Viper CLI、VM/沙箱生命周期、Model Router，编排面仍是 Go 主场
+
+接下来，第九部分，【心法/原则卡】Agent 越强，Harness 越要像操作系统。
+
+原则，真实世界影响力的 Agent 需要「提议—约束—记录—验证」闭环，而不是无限加工具。
+
+落地：接入 Computer Use 前写清单：凭证放哪、审批绑什么参数、失败如何标记不确定、完成证据存哪（SQLite 审计）。
+
+边界：证据门控保证引用来自本次运行，不自动保证证据充分——Assessor 判断仍可能错。
+
+接下来，第十部分，总结与行动。
+
+结论
+
+Computer Use 突破 API 边界，但把系统工程问题（权限、审批、验证）推到前台
+
+NOCA 三域分离 + 三类 Controller，让操作能力与规划逻辑 decouple，可供第三方 Agent 复用
+
+五项控制对应有界权威、预期效应、可验证结果；核心实现分布在 Controller 与 Native Runtime
+
+目标账户权限继承是硬边界：须配合最小权限账户、网络隔离与 OpenShell 策略
+
+Go 负责 CLI、生命周期、Relay 与路由——适合作为你自建 Agent 基础设施的参考分层
+
+通读 NVIDIA Research 五项控制文章，对照自己 Harness 缺哪几条
+
+用虚拟机 + 非特权账户搭 Target，禁止直接绑日常开发机
+
+若用 Lite 模式，自行实现审批签名与完成证据存储，勿假设 NOCA Runtime 在场
+
+从街景定位或浏览器订票等官方 demo 拆执行日志，看观察—操作—证据链
+
+关注 NOCA 安全遏制实验进展，再评估生产试点范围
+
+总结：
+
+行动清单：
+
+关键认知转变：Computer Use 的竞争焦点正从「模型会不会点按钮」转向「周围确定性能不能把误点变成不可追责的灾难」。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！

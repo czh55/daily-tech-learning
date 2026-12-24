@@ -1,0 +1,119 @@
+欢迎收听每日技术学习语音讲解。本期主题，Blood vs Rust：编译与产物实测成绩单。标签包括Rust 1.97.1、Blood v0.0.19、增量检查、AI 反馈环。本次讲解预计时长 约 10 到 11 分钟，共 11 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：在同等计算逻辑、隔离缓存的 Ubuntu 裸机小基准下，Blood 是否真如宣传那样同时战胜 Rust「编译慢」与「target 膨胀」——还是用数据澄清它赢在增量反馈与二进制体积、输在冷启动与完整构建。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：Rust，冷启动 / 完整构建快，然后Blood，热缓存 / 增量检查快，然后共同议题，Agent 时代反馈环
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+blood build 默认对标 Rust 的 cargo build --release；Debug 需 blood build --dev。Blood 官方「改一行 ~0.2s」是增量检查，不是完整编译。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：Blood 乐观派 / 「Rust 编译另类已够」开发者
+
+一张十行 checksum 微基准证明不了百万行 monorepo 里的链接与泛型爆炸；冷启动与 CI 全量构建仍 Rust 碾压时，换语言只为省几十毫秒 check 是工程师自嗨。
+
+接下来，第四部分，【概念拆解卡】Rust 两大痛点与 Blood 的对策方向。
+
+在讲什么问题，读者关心 Blood 开源后是否替 Rust 减负——编译等待与 target/ 体积。
+
+关键理解，Rust 慢来自 Cargo/rustc/LLVM 多阶段与泛型单态化等；target 里 .rlib、incremental、fingerprint 都是有目的的构建资产。
+
+Blood 思路：以定义为单位的增量检查（check/test/lint/build），识别受影响定义，选择性重跑测试。
+
+边界：单文件 10 万条数据、5 次中位数、全新目录——不能外推大型多 crate 工程。
+
+接下来，第五部分，【方法/工具卡】可复现实验做法。
+
+环境：Ubuntu 26.04，4 vCPU / 8GiB，Rust 1.97.1，Blood 0.0.19。
+
+隔离：Rust 独立 target/；Blood 独立 --db 与 XDG_CACHE_HOME。
+
+步骤：① cargo clean 后 release/check/test ② blood check/test/run 与同规模 checksum ③ 改叶子函数体测增量 check 与完整 debug/release ④ du 统计缓存并扣除 Blood std-store 硬链接共享部分。
+
+对比相邻：Rust 亦有增量编译与 fingerprint；比较的是粒度、缓存策略与全量构建成本，不是「有无增量」。
+
+接下来，第六部分，【跨概念对比表】关键耗时与产物（文中中位数）。
+
+首次 check，0.087 s，0.215 s，Rust 约 2.5× 更快
+
+重复 check，0.019 s，0.004 s，Blood 约 4.75× 更快
+
+改函数体增量 check，0.043 s，0.024 s，Blood 快约 44%
+
+改函数体完整 debug 构建，0.092 s，0.168 s，Rust 仍更快
+
+独占缓存（首次后），~5.3 MiB，~12.6 MiB（扣共享后），Blood 约 2.4× 更大
+
+Release 二进制，435 KiB，121 KiB，Blood 约 1/3.6
+
+Debug 二进制，4.21 MiB，329 KiB，调试信息组织差异需牢记
+
+接下来，第七部分，【决策/选型表】工作负载该更信谁。
+
+CI 全量 release / 冷克隆构建，Rust 现状，首次与完整构建 Rust 全胜，指望 Blood 立刻加速 CI，数据不支持
+
+人与 Agent 高频改局部逻辑，Blood 增量 check，24 ms vs 43 ms 级差异可积，每次都必须全量 link，完整构建 Blood 仍慢
+
+磁盘极紧张 dev 机，Rust 缓存 footprint，初始独占缓存更小，以为 Blood 更省盘，du 口径下反而更大
+
+嵌入式/分发体积敏感，Blood 二进制样本，同逻辑 release 明显更小，忽视默认链接与运行时差异，需更多真实依赖验证
+
+接下来，第八部分，【避坑清单卡】读 benchmark 时别踩的坑。
+
+坑：用 du 直接比 Blood 缓存 — 含 std-store 硬链接 — 解法：扣除共享部分再比 — 严重程度：小心。
+
+坑：把增量 check 快当成 CI 全量快 — 完整 debug/release 仍 Rust 领先 — 严重程度：致命（错误选型）。
+
+坑：拿 Debug 体积 1/13 宣称全面优于 — 调试信息策略不同 — 解法：分开看 release 与真实项目 — 严重程度：小心。
+
+坑：忽略 blood test 首次 ~1s 波动 — 测试成本仍高 — 严重程度：可忽略于小实验、致命于大套件。
+
+接下来，第九部分，【心法/原则卡】竞争维度是反馈环长度。
+
+原则，AI 拉高代码生成速度后，瓶颈转向检查、测试与修复循环；语言/工具链应优化「改动，得到可知对错」的时延。
+
+落地：团队度量不只 TTFullBuild，也记 TTIncrementalCheck 与测试子集时间。
+
+边界：Blood 仍 Early Pre-alpha；本次结论绑定 v0.0.19 与单机实验。
+
+原文：未来系统编程语言的竞争，可能不只是比谁能更快地把代码编译成机器码，还要比谁能让代码生成、检查、测试和修复形成更短的反馈循环。
+
+接下来，第十部分，总结与行动。
+
+结论
+
+Blood 尚未整体解决 Rust 编译慢与 target 膨胀；它在热缓存重复操作与增量 check 上领先
+
+完整 debug/release 构建与首次 test 成本仍偏向 Rust
+
+初始独占缓存与中间文件数量 Blood 更大；单次改动新增缓存 Blood 更少（+0.26 MiB vs +0.8 MiB）
+
+同配置下最终二进制 Blood 显著更小，但需更多真实依赖场景验证
+
+最值得跟踪的是「定义级增量 + 选择性测试」能否缩短 Agent 协作闭环
+
+按文内方法在本地复跑 rust-demo 与 blood_demo，确认 median 与环境一致
+
+在团队仪表盘增加「增量 check」耗时，与全量 CI 分开看
+
+评估 Blood 前先看工作负载是「局部迭代」还是「冷启动/发布为主」
+
+读 Blood 缓存与 std-store 硬链接文档，避免磁盘规划误判
+
+继续跟踪 Blood 版本；勿在 Pre-alpha 上押注生产编译链替换
+
+总结：
+
+行动清单：
+
+关键认知转变：「新系统语言是否更快」应拆成「全量编译」与「人机/人机+Agent 迭代反馈」两道考题，Blood 目前只在后者露出优势。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！

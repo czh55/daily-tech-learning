@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-24",
+    "files": [
+      {
+        "path": "svgs/2026-12-24/blood-vs-rust-compilation-speed-build-artifacts.svg",
+        "title": "Rust 编译慢、产物多，Blood 实测结果如何？",
+        "source": "https://tonybai.com/2026/12/24/blood-vs-rust-compilation-speed-build-artifacts/"
+      },
+      {
+        "path": "svgs/2026-12-24/nvidia-noca-open-computer-agent.svg",
+        "title": "NVIDIA 开源 NOCA：让 AI Agent 安全地接管一台计算机",
+        "source": "https://tonybai.com/2026/12/24/nvidia-noca-open-computer-agent/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-23",
     "files": [
       {
