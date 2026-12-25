@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-25",
+    "files": [
+      {
+        "path": "svgs/2026-12-25/blood-design-philosophy-let-ai-absorb-complexity.svg",
+        "title": "Blood 的设计哲学：让 AI 承担复杂度",
+        "source": "https://tonybai.com/2026/12/25/blood-design-philosophy-let-ai-absorb-complexity/"
+      },
+      {
+        "path": "svgs/2026-12-25/the-gpl-46-modern-go-changes.svg",
+        "title": "46 项变化！给 Go 语言圣经补上十年进化史",
+        "source": "https://tonybai.com/2026/12/25/the-gpl-46-modern-go-changes/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-24",
     "files": [
       {
