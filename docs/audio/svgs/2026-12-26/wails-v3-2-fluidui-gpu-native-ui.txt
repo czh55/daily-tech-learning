@@ -1,0 +1,127 @@
+欢迎收听每日技术学习语音讲解。本期主题，一直坚持 Go + Web 的 Wails，突然开始拥抱 GPU 原生 UI。标签包括Wails v3.2、FluidUI、GPU 自绘、Constructor。本次讲解预计时长 约 12 到 13 分钟，共 12 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：在 AI 降低复杂 UI 实现成本之后，Wails 为何在保留 WebView 路线的同时新增 FluidUI——用 Go 描述界面、Property 管状态、GPU 绘制像素，并配套 Constructor 与 MCP，让 Go 团队是否仍必须维护「Go 后端 + 前端框架」两套栈。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：传统 Wails，WebView + Web 栈，然后FluidUI（实验），Go + GPU 自绘，然后Constructor，设计 / 调试 / 打包，然后wails3 mcp，Agent 参与 UI
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+「GPU 原生」≠ 调用系统原生控件，而是 GPU 自绘；Also 不等价于必然比 WebView 更快，优势主要在视觉控制与单语言栈，且 iOS/Android 正式支持与 FluidUI 实验性是两件事。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：前端工程师 / 「Web 生态即生产力」派
+
+百亿级 Web 组件、设计系统与招聘池面前，实验性百组件 GPU 自绘再炫，也难抵消你团队刚失去的 CSS 与成熟调试链。
+
+接下来，第四部分，【概念拆解卡】FluidUI 与 GPU 自绘。
+
+在讲什么问题，Go 桌面团队常被迫维护两套技术栈与两套状态，WebView 又让 UI 表现绑在 DOM/CSS 上。
+
+关键理解，FluidUI 用 Go 组合 Widget 树，由 GPU 画像素；不是 HTML/CSS/JS，也不是系统原生 Button，而是框架自管绘制。
+
+关系：编程风格像 Flutter/SwiftUI，但状态核心是 Property + Binding，非整树重建刷新。
+
+落地：wails3 init -n hello -t fluid-starter ，得到 wails3 dev；画廊：-t fluid-components。
+
+边界：API、JSON View 格式、自定义 Widget/Renderer 均未稳定，见 Known Limits。
+
+原文：当 AI 能更高效构建不依赖 Web 的快速美观 UI 时，Wails 创始人认为技术路线成本评估在变。
+
+接下来，第五部分，【方法/工具卡】Property、Action 与异步 UI。
+
+操作步骤，① NewProperty 创建可观察值 ，得到 ② BindText 等绑定控件 ，得到 ③ OnClick / Do / Job 在 Go 中改状态或跑耗时任务。
+
+选型条件，希望业务逻辑、UI 状态、事件全在 Go、不想维护 Vue/React 桥时优先试 FluidUI。
+
+避坑，Do 把重活移出 UI 线程；长任务用 Job 做进度与取消，避免阻塞绘制。
+
+对比：传统 Wails 靠前后端事件同步；FluidUI 改 greeting.Set(...) 即更新绑定组件，无 JavaScript。
+
+接下来，第六部分，【方法/工具卡】Constructor 四段工作流。
+
+Design：拖拽组件，属性/动画在 Inspector 调，界面存为 JSON View 与 Go 并存。
+
+Code：集成 gopls 的 Go 编辑。
+
+Test：Timeline 看 Action/Property/控件影响，可断点。
+
+Deploy：构建、签名，覆盖桌面与移动。
+
+避坑，Constructor 目前只编辑 JSON View，不能直接改 Go 代码构建的 UI——双轨开发时要自己划清边界。
+
+接下来，第七部分，【避坑清单卡】FluidUI 实验期上车。
+
+坑：把实验 API 当长期契约 — 原因：版本间可能破坏性变更 — 解法：锁 wails3 版本、读 what-to-expect — 严重程度：致命。
+
+坑：macOS/Linux 构建忽略 cgo/Xcode CLT — 原因：官方构建路径依赖本机工具链 — 解法：按平台文档预装 — 严重程度：小心。
+
+坑：为跟风口把成熟 Vue/React Wails 项目整体迁移 — 原因：Web 生态与团队技能仍占优 — 解法：新工具/内部后台再试点 — 严重程度：小心。
+
+接下来，第八部分，【决策/选型表】传统 Wails vs FluidUI。
+
+已有 React/Vue 资产与设计师流程，传统 Wails，Web 生态成熟、无需重写 UI，强迁 FluidUI，迁移与 Constructor 局限叠加成本高
+
+Go 独栈、个人/内部小工具，FluidUI 试点，单语言状态与事件，当作默认生产栈，API/组件仍实验
+
+强视觉/Shader/非矩形窗口，FluidUI + Kage，自绘像素、官方 Forma/旗帜示例，纯 CSS，WebView 受 DOM 约束
+
+桌面+移动共享 UI，评估 FluidUI（五平台），一套 Go UI 多目标，混淆「移动 GA」与「FluidUI 实验」，风险认知错误
+
+Agent 参与搭界面，Constructor + wails3 mcp，官方已演示迁移 setup 到 FluidUI，指望 Agent 解决 a11y/长期维护，AI 不减平台债
+
+接下来，第九部分，【跨概念对比表】传统 Wails × FluidUI × 典型 Go GUI。
+
+UI 表达，HTML/CSS/JS，Go Widget 树，Go 自绘/控件，Wails 新增 GPU 自绘支路，非取代 Web
+
+渲染，WebView，GPU 自绘，各自后端，性能看场景，非 FluidUI 独家
+
+设计工具，Web 设计器，Constructor（JSON View），参差，Wails 补可视化链是卖点之一
+
+成熟度，生产常用，实验，因项目而异，现阶段生产默认仍偏 Web 路线
+
+接下来，第十部分，【心法/原则卡】多路线是为「选栈」而非否定过去。
+
+原则，FluidUI 是 Wails 的一部分，不是替代品；团队按场景选 Web 或 Go UI，避免教条式全栈统一。
+
+落地：新项目用决策表；老项目继续 Web；实验分支验证 Property/Constructor/MCP 工作流。
+
+边界：无障碍、长期组件维护、跨平台细节 AI 不能代劳，评估时单独列风险。
+
+接下来，第十一部分，总结与行动。
+
+结论
+
+v3.2.0 用 FluidUI + Constructor + MCP 扩展路线，不放弃 WebView Wails
+
+FluidUI 价值在 Go 全栈 UI、GPU 视觉控制与五平台潜力，非「一定更快」
+
+Property/Binding 消除前后端双状态是 Go 开发者主收益
+
+AI 降低自绘 UI 成本是官方动因之一，但维护与 a11y 仍要靠人
+
+生产默认仍谨慎；个人工具、内部后台、实验最合适
+
+安装 wails3@v3.2.0，跑通 fluid-starter Hello World
+
+阅读 FluidUI Known Limits，列项目是否踩中 cgo/平台限制
+
+用决策表给当前 Wails 项目打标签：继续 Web 或开小流量 FluidUI spike
+
+试用 Constructor Timeline 理解 Property/Action 调试方式
+
+若用 Agent，配置 wails3 mcp 做小范围组件迁移验证
+
+总结：
+
+行动清单：
+
+关键认知转变：Go 桌面开发「必须绑定 Web」不再是唯一答案——但答案是否等于 FluidUI 量产，取决于实验期结束后的稳定性与你的团队栈。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！

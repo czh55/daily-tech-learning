@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-26",
+    "files": [
+      {
+        "path": "svgs/2026-12-26/llm-jailbreak-three-layer-armor.svg",
+        "title": "见词卸甲？5分钟教你明白什么是大模型破甲",
+        "source": "https://juejin.cn/post/7723151542144696355"
+      },
+      {
+        "path": "svgs/2026-12-26/wails-v3-2-fluidui-gpu-native-ui.svg",
+        "title": "一直坚持 Go + Web 的 Wails，突然开始拥抱 GPU 原生 UI",
+        "source": "https://tonybai.com/2026/12/26/wails-v3-2-fluidui-gpu-native-ui/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-25",
     "files": [
       {
