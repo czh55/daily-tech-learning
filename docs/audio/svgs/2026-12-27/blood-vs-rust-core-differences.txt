@@ -1,0 +1,127 @@
+欢迎收听每日技术学习语音讲解。本期主题，没有生命周期的 Rust？Blood 语言到底特别在哪？。标签包括Rust 对照、Blood、needs / fails、verify 工具链。本次讲解预计时长 约 11 到 12 分钟，共 12 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：面向 Rust 开发者，Blood 如何在仍做编译期借用检查的前提下省掉显式生命周期标注，并把外部服务依赖与失败类型写进可检查签名，同时将属性测试与模型检查收进语言日常开发闭环。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：输入 T，输出 U，然后needs { 服务 }，然后fails { 错误 }，然后provide 替换，测试确定性
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+「没有 'a」≠ 没有借用规则：Blood 用 view 与 live_view 在编译期拒绝移动仍被借用的所有者；也不是删掉借用检查改靠运行时。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：Rust 语言团队支持者 / 「显式生命周期是特征不是缺陷」派
+
+把生命周期藏进推导等于把复杂度推迟到编译器报错瞬间——Rust 二十年生态与审计过的 unsafe 边界，不是换套 needs 语法就能重写的安全证明。
+
+接下来，第四部分，【概念拆解卡】view 与无显式生命周期。
+
+在讲什么问题，Rust longer<'a> 要在签名里写生命周期；复杂结构体/泛型时标注成本上升。
+
+关键理解，Blood fn longer(x: str, y: str) -> view str 返回借用视图；best 存活期间 move name 会被 live_view 拒绝，最后一次使用后借据结束。
+
+关系：与 Rust 借用检查同源目标（内存安全、无 GC），表达责任更多交给编译器推导。
+
+落地：用 blood check / blood test 跑文中 longer 用例，注释/取消 move name 观察编译错误。
+
+边界：并非任意引用关系都可表达；已知所有权检查仍有缺口（生态文另述）。
+
+原文：没有生命周期标注，不等于没有生命周期约束。
+
+接下来，第五部分，【方法/工具卡】needs · provide · fails 工作流。
+
+needs：fn page_size() -> u64 needs { std.sys.Fs } — 用文件则必须在签名声明，否则编译报服务依赖问题。
+
+provide：测试块 provide { std.sys.MemFs } { ... } 注入内存 FS，生产代码不改。
+
+fails：fn checked(n: u64) -> u64 fails { TooBig } — 未声明/未处理的失败触发 unhandled_failure；调用方用 ? 或 try/catch。
+
+步骤：① 写纯函数（无 needs），得到 ② 为有 IO 的函数补 needs ，得到 ③ 测试用 provide ，得到 ④ 为可失败操作写 fails 并处理。
+
+避坑，把 needs 当注释 — 编译器会强制；混用未声明的隐式 IO 会直接失败。
+
+接下来，第六部分，【方法/工具卡】验证三层：test · property · model。
+
+单元测试：语言内建 test "..." { assert ... }，与 provide 同文件协作。
+
+属性测试：verify.property(seed: 494, trials: 200) { mut t 等于 ... t.draw<u64>() } — 自动 shrink 失败用例；仍是有限次采样，非全证明。
+
+模型检查：气闸室示例用 verify.Model 探索有限状态机，验证不变量「两门不能同时 Open」。
+
+选型：具体例子用 assert；代数性质用 property；协议/并发状态机用 model。
+
+接下来，第七部分，【避坑清单卡】Rust 开发者转读 Blood 时。
+
+坑：假设 fails 等价 Result 且语义完全一致 — 原因：失败声明位与传播语法不同 — 解法：按 unhandled_failure 规则逐函数迁移 — 严重程度：小心。
+
+坑：属性测试当形式化证明 — 原因：trials 有限 — 解法：关键安全不变量叠加 model — 严重程度：致命（安全场景）。
+
+坑：忽视增量检查对 Agent 工作流价值 — 原因：Pre-alpha 改动面大 — 解法：结合受影响测试选择缩短反馈 — 严重程度：小心。
+
+接下来，第八部分，【决策/选型表】继续深耕 Rust 还是并行试 Blood。
+
+生产系统、长期维护，Rust，生态、审计、工具成熟，全面替换为 Blood，Pre-alpha + 安全未知区
+
+厌倦生命周期标注的库作者，Blood spike，view 推导 + 能力合同清晰，期待零心智负担，仍有借用与 fails 规则
+
+重测试/可替换 IO 的领域，Blood needs+provide，语言级 DI，测试不碰真 FS，只靠 mock 框架习惯，需学习新语法
+
+Agent 高频改代码，评估 Blood 增量验证，缩短 check/test 回路，忽略 breaking changelog，版本仍快速变
+
+接下来，第九部分，【跨概念对比表】Rust × Blood 核心设计。
+
+生命周期，显式 'a 当必要时，view + 编译器推导，省标注不省约束
+
+外部依赖，trait/DI 约定，needs 编译检查，副作用进类型面
+
+错误，Result 返回，fails 声明，合同更细，需重学传播
+
+属性/模型检查，proptest/loom 等生态，verify.* 内置，少拼装，绑定语言发布节奏
+
+并发，Send/Sync + 库，结构化并发（作用域绑生命周期），防任务泄漏的方向一致
+
+编译器，rustc 成熟，Blood 自举，自举证明可用性，仍年轻
+
+接下来，第十部分，【心法/原则卡】重新设计的是「日常摩擦」而非目标。
+
+原则，Blood 与 Rust 同追求无 GC 内存安全；差异在把生命周期、副作用、验证从「开发者拼装」推向「编译器合同」。
+
+落地：用 Tony 文内 core-differences 示例仓库路径对照改代码；每学一特性写一条 fails/needs 清单。
+
+边界：AI 时代语言还要优化 Agent 改码后的验证闭环——但替代不了你对领域安全的不变量定义。
+
+接下来，第十一部分，总结与行动。
+
+结论
+
+Blood 保留编译期借用，用 view 省去 Rust 式 'a 标注
+
+needs/fails/provide 把 IO、失败与测试替身写成可检查契约
+
+test、verify.property、verify.Model 组成内置验证栈，服务 Agent 高频迭代
+
+选型上 Rust 仍是生产默认；Blood 适合设计研究与受控 spike
+
+克隆/打开文中 longer、page_size、zigzag、airlock 示例并 blood test
+
+把一个现有 Rust 小函数改写为 needs+provide 测试对
+
+为关键模块写一条 property（往返/单调性）而非只写固定 assert
+
+对照 PLDB/发布说明记录 Pre-alpha 限制清单
+
+团队内讨论：Agent 改码后是否缺「受影响测试」自动化——评估 Blood 增量能力是否值得试点
+
+总结：
+
+行动清单：
+
+关键认知转变：下一代系统语言之争不只在「比 Rust 快不快」，而在「能否让人与 Agent 在更短的验证回路里安全地改更多代码」。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！

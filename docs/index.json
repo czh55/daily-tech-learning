@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-27",
+    "files": [
+      {
+        "path": "svgs/2026-12-27/blood-ai-era-language-ecosystem.svg",
+        "title": "开源不到一周，Blood 编程语言就杀进全球前100！",
+        "source": "https://tonybai.com/2026/12/27/blood-ai-era-language-ecosystem/"
+      },
+      {
+        "path": "svgs/2026-12-27/blood-vs-rust-core-differences.svg",
+        "title": "没有生命周期的 Rust？Blood 语言到底特别在哪？",
+        "source": "https://tonybai.com/2026/12/27/blood-vs-rust-core-differences/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-26",
     "files": [
       {
