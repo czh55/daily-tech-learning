@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-28",
+    "files": [
+      {
+        "path": "svgs/2026-12-28/ai-video-editing-final-cut-pro.svg",
+        "title": "零基础 AI视频剪辑教程：Agent 在 Final Cut Pro 里自动剪辑，从素材到成片【附 Skill】",
+        "source": "https://xiangyugongzuoliu.com/48-ai-video-editing-final-cut-pro/"
+      },
+      {
+        "path": "svgs/2026-12-28/go-1-28-early-export-build-benchmark.svg",
+        "title": "Go 1.28 编译提速 20%？我拿真实项目测了一下",
+        "source": "https://tonybai.com/2026/12/28/go-1-28-early-export-build-benchmark/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-27",
     "files": [
       {
