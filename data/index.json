@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-29",
+    "files": [
+      {
+        "path": "svgs/2026-12-29/blood-error-handling-try-catch.svg",
+        "title": "Go 和 Rust 都没有的 try/catch，Blood 却加上了",
+        "source": "https://tonybai.com/2026/12/29/blood-error-handling-try-catch/"
+      },
+      {
+        "path": "svgs/2026-12-29/three-stages-of-ai-native-software-engineering.svg",
+        "title": "软件工程的三重境界，你走到哪一重了？",
+        "source": "https://tonybai.com/2026/12/29/three-stages-of-ai-native-software-engineering/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-28",
     "files": [
       {
