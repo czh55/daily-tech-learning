@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-30",
+    "files": [
+      {
+        "path": "svgs/2026-12-30/agent-harness-unified-protocol-uhp.svg",
+        "title": "从 Model API 到 Harness API：AI Agent 的新抽象层",
+        "source": "https://tonybai.com/2026/12/30/agent-harness-unified-protocol-uhp/"
+      },
+      {
+        "path": "svgs/2026-12-30/blood-engineering-design-from-syntax-to-ffi.svg",
+        "title": "从语法到 FFI：聊聊 Blood 的工程化设计",
+        "source": "https://tonybai.com/2026/12/30/blood-engineering-design-from-syntax-to-ffi/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-29",
     "files": [
       {

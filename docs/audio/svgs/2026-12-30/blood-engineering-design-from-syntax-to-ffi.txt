@@ -1,0 +1,123 @@
+欢迎收听每日技术学习语音讲解。本期主题，Blood 工程化：从 let/mut 到 Package、Unsafe 与 FFI。标签包括Package 边界、Namespace 路径、能力授权、跨平台 Target。本次讲解预计时长 约 11 到 12 分钟，共 13 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：Blood 除语法外是否具备真实软件项目的工程骨架——Tony Bai 依据 dev 分支文档，从只有 let、调用点 mut/move，到无 import 的 Package/Namespace、Git 式依赖、std.Unsafe 权限与 extern service FFI，说明其 pre-alpha 工程模型及成熟度边界。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：可变性，let + mut 调用链，然后组织，Package/Workspace，然后边界，Unsafe/FFI/目标平台
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+Blood 没有「取消可变性」——可变性体现在参数声明与调用处的 mut，而非 Rust 式的 let mut 变量修饰。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：「没有 crates.io、checker 不成熟，谈工程化是营销」
+
+central registry 与成熟 checker 是生态结果而非工程设计的唯一标尺——Blood 已明确 Package 权限、无 import 边界、Unsafe/FFI 分层，问题变成「这套规则能否随工具链收敛」，而非「能否写 Hello World」。
+
+接下来，第四部分，【概念拆解卡】let 与 mut 的所有权表达。
+
+在讲什么问题，为何只见 let，没有 let mut。
+
+关键理解，修改函数参数需在参数写 mut，调用方也要写 mut，把可变性暴露给调用链；move 显式转移所有权。
+
+怎么落地，设计 API 时把「谁允许被改」写进签名与调用点，而非藏在函数体内。
+
+边界：ownership checker 仍早期，官方承认安全代码也可能触发内存错误。
+
+接下来，第五部分，【方法/工具卡】无 import 的项目组织。
+
+核心思路：每 .blood 文件属 Package，用 namespace shop.cart；跨文件用完整点路径如 shop.cart.Line。
+
+操作步骤，① package.blood 声明 name/version/entry/deps ② workspace.blood 聚合多 Package ③ blood pkg add/lock 管理依赖 ④ 常用类型经 @prelude（Vec/Option/Result 等）。
+
+Package vs Namespace：Package = 依赖、权限、FFI 边界；Namespace = 包内命名与可见性（pub/priv）。
+
+避坑，不要把 Namespace 当成 Rust「一文件一 mod」——可跨文件，文件夹映射是约定而非语法自动模块。
+
+接下来，第六部分，【决策/选型表】第三方依赖从哪来。
+
+原文结论：There is no central registry——有 Cargo 式 lock/权限，尚无 crates.io 级注册与分发。
+
+官方 .Blood，blood pkg add csv，编译器配套标准库扩展，pkg/ 目录维护
+
+Git，github:owner/lib@v1 + --path，第三方库，无集中发现
+
+本地 Path，blood pkg add ../lib，单仓多 Package，需自行 lock
+
+接下来，第七部分，【跨概念对比表】Rust mod/use vs Blood namespace。
+
+引用，use 缩短路径，始终点路径，Blood 更显式冗长
+
+编译边界，Crate，Package，Package 兼管能力与 FFI
+
+模块声明，mod foo，namespace app.foo，不等价
+
+接下来，第八部分，【概念拆解卡】Unsafe 作为需授权的能力。
+
+关键理解，原始指针等需 std.Unsafe，通过 provide { ... } 块获得；非随处 unsafe 关键字。
+
+权限边界：std/编译器可信；本地 Package 声明 ffi 可用部分底层；下载的第三方不能仅凭 allow_ffi 拿 std.Unsafe。
+
+边界说明，设计意图是限制不安全操作在明确授权内，但 checker 未成熟，不能当已验证内存安全保证。
+
+接下来，第九部分，【方法/工具卡】FFI 与 C ABI。
+
+操作路径：① package.blood 的 ffi.symbols 声明 C 符号 ② pub extern service C { fn abs(x:i32)->i32 = "abs" } ③ provide { C } 内调用 ④ blood test。
+
+扩展：@repr(C) 结构体/枚举、@export 供 C 回调（禁泛型/fails）、清单配置 C 源/链接库及 macOS/linux/windows 分平台 Ffi.*。
+
+避坑，FFI 是信任边界，非沙箱——允许 ffi 即允许进程权限内原生代码。
+
+接下来，第十部分，【避坑清单卡】跨平台与交付。
+
+坑：以为 listed target = 任意宿主可编 — wasm 需 Clang/wasm-ld，iOS 需 macOS+Xcode，Android 需 NDK — 严重程度：致命。
+
+坑：Windows 当生产默认可用 — 文档标实验性 — 严重程度：小心。
+
+坑：1.0 前依赖稳定 ABI — 官方不保证向后兼容 — 严重程度：小心。
+
+落地命令示例：blood build app.main --target linux-arm64 -o app-linux-arm64；wasm 用 wasm32-wasip1。
+
+接下来，第十一部分，【心法/原则卡】评价新语言的正确姿势。
+
+原则，看项目变大、依赖变多、要原生库与多平台时，是否有一套自洽权限与边界模型。
+
+Blood 信号：Package 捆绑能力/FFI 授权，把风险前置编译期——但生态、checker、registry 仍 early。
+
+适用边界，pre-alpha 适合跟踪学习与局部试验，不宜无缓冲押注生产核心路径。
+
+接下来，第十二部分，总结与行动。
+
+结论
+
+Blood 用调用点 mut/move 表达可变性，用 Package+Namespace+点路径替代 import/use
+
+依赖走官方包、Git tag 或本地路径，尚无中央 registry，但有 lock 与权限检查
+
+Unsafe 与 FFI 以能力与 provide 授权，第三方 FFI 不能随意获得 std.Unsafe
+
+多 Target 已布局，但工具链与 Windows 等仍分成熟度阶段；整体 pre-alpha
+
+读 dev 版 Developer Guide，用 workspace 示例跑通 pkg add + lock + test
+
+写一个含 mut 参数与 move 调用的最小 API，体会调用链可读性
+
+试验 extern service 调 C 函数前，在清单限定 symbols 并隔离 Package
+
+选型前核对目标平台的 NDK/SDK/wasm 工具链，勿假设 CI 矩阵等于本机可编
+
+跟踪 ownership checker 进展，生产使用前重新评估 1.0 兼容承诺
+
+总结：
+
+行动清单：
+
+关键认知转变：从「Blood 语法像谁」转为「Package 权限 + FFI/Unsafe 边界能否承载你的交付形态」。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！

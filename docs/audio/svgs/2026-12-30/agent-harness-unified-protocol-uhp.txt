@@ -1,0 +1,123 @@
+欢迎收听每日技术学习语音讲解。本期主题，从 Model API 到 Harness API：UHP 与 HarnessRouter。标签包括Unified Harness Protocol、HarnessRouter、Task 生命周期、软件工厂解耦。本次讲解预计时长 约 11 到 12 分钟，共 12 个部分。好，我们开始。
+
+一句话概括。本文解决的核心问题是：当 Codex、Claude Code、Hermes 等 Agent Harness 自带 Loop、工具与会话环境时，企业应用如何像调用 Model API 一样，用统一契约驱动完整 Agent Runtime——Tony Bai 以 HarnessRouter 与 UHP 为例，说明抽象层正从「消息，得到Tokens」上移到「任务，得到执行，得到产物」。
+
+接下来，第一部分，核心概念关系。
+
+关系脉络如下：Model API，Completion，然后Agent Framework，编排自建，然后Harness API / UHP，Task = Job
+
+接下来，第二部分，认知纠偏。
+
+认知纠偏
+
+统一 HTTP 形态或 OpenAI Responses 兼容不等于各 Harness 行为一致——UHP 统一的是交互契约与生命周期语义，底层能力差异仍需按 Harness 选型。
+
+接下来，第三部分，反驳。
+
+反驳
+
+对立视角：「又一个协议年，直接嵌 Claude Code SDK 就够了」
+
+单 Harness 团队可以只绑一家，但一旦平台要同时接 Codex、Hermes 与客户自建 Runtime，重复适配的任务取消/会话/文件语义成本会随 Harness 数量线性上升——UHP 的价值正在多 Runtime 场景而非替代第一个集成。
+
+接下来，第四部分，【概念拆解卡】Agent Harness 与 Model。
+
+在讲什么问题，GPT/Claude 是模型；Codex/Claude Code 是包在模型上的完整 Runtime。
+
+关键理解，同模型不同 Harness 的 Loop、工具策略、上下文与错误恢复可让任务表现显著不同——选型从「只选模型」扩展到「模型 × Harness」。
+
+典型场景，编程 Agent、长时间自主任务、需要 Shell/文件/浏览器的复杂作业。
+
+边界：Harness 不能替代你在应用侧的业务编排与权限治理，只解决「如何标准化驱动 Runtime」。
+
+原文：The unit of exchange is a job, not a completion.
+
+接下来，第五部分，【方法/工具卡】HarnessRouter 统一入口。
+
+核心思路：应用只对接 Router，Router 做 Harness 发现、任务执行、会话、流式事件、文件输入与产物交付。
+
+操作要点：① 通过 /v1/responses 提交任务 ② metadata.harness_id 指定 Codex 等 ③ stream: true 复用既有流式解析器 ④ Community Edition 自托管 vs Cloud 托管（凭据与隔离模型不同）。
+
+落地：已有 Responses SDK/前端组件可少改即接入多 Harness。
+
+避坑，别把 API 兼容误解为「换 harness_id 结果可互换」——需为不同 Harness 准备验收与降级策略。
+
+接下来，第六部分，【概念拆解卡】UHP 覆盖的 13 类语义。
+
+关键理解，UHP 是开放标准（HarnessRouter 是实现之一），含 Lifecycle/Harnesses/Tasks/Sessions/Streaming/Files/Security/Schema 等，Memories 等为可选能力需能力发现。
+
+交互模型：任务提交 ，得到 Agent 执行 ，得到 实时反馈 ，得到 会话延续 ，得到 结果与文件交付。
+
+工程信号：OpenAPI 3.1、JSON Schema、Conformance Suite（约 111 项可运行检查）、版本 2026-10-19 仍为 Draft Standard。
+
+怎么落地用：按规范自建 UHP Server 可避免锁定单一网关产品。
+
+接下来，第七部分，【跨概念对比表】UHP 与 MCP / A2A / AG-UI。
+
+组合示例：AG-UI 展示 + UHP 调 Codex + MCP 访问 GitLab——非强制，但是软件工厂常见分层。
+
+MCP，Agent 连外部工具与上下文，互补，UHP 启动 Harness，MCP 供工具
+
+A2A，Agent 间发现协作，互补，委派子任务时可叠加
+
+AG-UI，Agent 与 UI 交互，互补，前端展示执行过程
+
+UHP，应用统一驱动 Harness，新抽象层，消费现成 Runtime 而非自研 Loop
+
+接下来，第八部分，【决策/选型表】何时选哪类 Harness。
+
+小范围改码，轻量 Harness，成本与延迟低，重型长时 Harness，过度编排
+
+大重构/跨模块，强编程 Harness，工具与环境完备，纯 Chat Completion，无会话与文件语义
+
+数小时自主任务，长时执行型 Harness，会话/取消/产物交付，单次 Prompt，无 Task 生命周期
+
+多 Harness 企业平台，UHP + Router，二维选型 Harness×Model，每 Harness 一套适配器，集成成本线性爆炸
+
+接下来，第九部分，【避坑清单卡】UHP 生产落地观察项。
+
+坑：能力差异被协议「抹平」幻想 — 工具/权限/执行策略仍不同 — 严重程度：致命。
+
+坑：忽视多租户与 Shell 风险 — CE 与 Cloud 隔离不等价 — 严重程度：致命。
+
+坑：只有单一实现 — 开放协议需多方 Conformance 通过才有生态 — 严重程度：小心。
+
+坑：Draft 阶段锁死上层 — 规范仍演进 — 严重程度：小心。
+
+接下来，第十部分，【心法/原则卡】把 Harness 当作可替换后端。
+
+原则，软件工厂中层（调度/权限）与底层（Harness/模型）解耦，上层工作流不因新增 Harness 重写。
+
+怎么落地，先统一任务提交、事件流、文件交付三件套；再按任务特征路由 harness_id 与模型。
+
+适用边界，协议成熟前保留 per-Harness 特性开关与回退路径。
+
+接下来，第十一部分，总结与行动。
+
+结论
+
+Agent 基础设施抽象正从 Model API 上移到 Harness API，交互单位从 Completion 变为 Task/Job
+
+HarnessRouter 提供统一接入，UHP 定义可独立实现的开放契约（含 Conformance）
+
+UHP 与 MCP/A2A/AG-UI 分层互补，适合软件工厂式「编排层 + 标准 Runtime 后端」
+
+Draft 阶段需持续关注能力差异、安全隔离与多方实现生态
+
+盘点现有 Agent 集成：是否重复实现任务/会话/文件/流式四类接口
+
+试点用 Responses 兼容层 + harness_id 路由第二个 Harness
+
+阅读 UHP Schema 与 Conformance Suite，评估自研 Server 或 Router CE 部署
+
+在架构图中标明 MCP（工具）与 UHP（Runtime）边界
+
+跟踪规范版本演进，避免在 Draft 期写死不可移植的私有字段
+
+总结：
+
+行动清单：
+
+关键认知转变：从「接哪家模型 API」转为「如何标准化消费完整 Agent Runtime 并交换工件」。
+
+讲解完毕。建议对照页面上的 SVG 卡片复习要点，并阅读原文加深理解。祝学习顺利！
