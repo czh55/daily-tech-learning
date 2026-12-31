@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-31",
+    "files": [
+      {
+        "path": "svgs/2026-12-31/ai-go-code-10-bugs-to-watch.svg",
+        "title": "AI 写 Go 代码，这 10 类 Bug 依然要小心",
+        "source": "https://tonybai.com/2026/12/31/ai-go-code-10-bugs-to-watch/"
+      },
+      {
+        "path": "svgs/2026-12-31/the-best-decision-i-made-in-2026.svg",
+        "title": "2026年，我做过的最正确的决定",
+        "source": "https://tonybai.com/2026/12/31/the-best-decision-i-made-in-2026/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-30",
     "files": [
       {
