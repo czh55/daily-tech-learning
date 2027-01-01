@@ -1,5 +1,15 @@
 [
   {
+    "date": "2027-01-01",
+    "files": [
+      {
+        "path": "svgs/2027-01-01/half-hour-to-learn-blood.svg",
+        "title": "2027 年第一门编程语言：半小时学会 Blood",
+        "source": "https://tonybai.com/2027/01/01/half-hour-to-learn-blood/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-31",
     "files": [
       {
